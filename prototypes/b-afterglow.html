@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Protótipo B · Afterglow — leitor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..1000&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#07080C;--panel:#0E1018;
+    --text:#EDEBF3;--text2:#A5A1B4;--text3:#6F6B80;
+    --neon:linear-gradient(118deg,#3B82F6 0%,#8B5CF6 38%,#EC4899 72%,#FB923C 100%);
+    --neon-soft:linear-gradient(118deg,rgba(59,130,246,.22),rgba(139,92,246,.22) 38%,rgba(236,72,153,.22) 72%,rgba(251,146,60,.22) 100%);
+    --glass:linear-gradient(155deg,rgba(255,255,255,.085),rgba(255,255,255,.03));
+    --line:rgba(255,255,255,.10);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#05060A;color:var(--text);min-width:1340px;padding:56px 48px 60px;position:relative;
+    font-family:'Google Sans Flex',system-ui,sans-serif;-webkit-font-smoothing:antialiased;}
+  .bg{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;}
+  .bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:.5;
+    background:radial-gradient(circle at 50% 50%,var(--c),transparent 70%);animation:pulse 9s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:.34}50%{opacity:.62}}
+  .wrap{position:relative;z-index:1;max-width:1260px;margin:0 auto;}
+  .ms{font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;display:inline-block;
+    white-space:nowrap;direction:ltr;font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24;}
+
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:36px;margin-bottom:34px;}
+  .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#7C7790;font-weight:550;margin-bottom:12px;}
+  h1{font-size:46px;line-height:1.03;font-weight:600;letter-spacing:-.03em;}
+  h1 em{font-style:normal;background:var(--neon);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .lede{margin-top:12px;font-size:15px;line-height:1.55;color:#9C97AC;max-width:560px;font-weight:350;}
+  .attrs{display:flex;flex-direction:column;gap:8px;align-items:flex-end;}
+  .attr{font-size:11px;color:#A9A4B8;padding:7px 13px;border-radius:20px;background:rgba(255,255,255,.045);
+    box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;font-weight:450;}
+  .attr b{color:#E7E4EF;font-weight:600;}
+
+  .board{display:grid;grid-template-columns:repeat(3,360px);gap:38px;justify-content:center;}
+  figcaption{margin-top:16px;font-size:12px;line-height:1.45;color:#8B8699;}
+  figcaption b{display:block;color:#EFEBF5;font-weight:600;font-size:12.5px;margin-bottom:2px;}
+  .phone{width:360px;height:780px;border-radius:44px;position:relative;overflow:hidden;isolation:isolate;background:var(--bg);
+    box-shadow:0 0 0 1px rgba(255,255,255,.10),0 30px 70px -24px rgba(40,60,160,.55),0 12px 26px rgba(0,0,0,.7);}
+  .phone::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:60;
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.08);}
+  .cam{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:8px;height:8px;border-radius:50%;background:#000;
+    box-shadow:0 0 0 1px rgba(255,255,255,.12);z-index:55;}
+  .status{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:11px;font-weight:550;z-index:50;color:#EDEBF3;}
+  .status .ic{display:flex;gap:5px;}
+  .status .ms{font-size:14px;font-variation-settings:'wght' 400;}
+
+  .mesh{position:absolute;inset:0;z-index:0;overflow:hidden;}
+  .mesh i{position:absolute;border-radius:50%;filter:blur(38px);opacity:.55;
+    background:radial-gradient(circle at 50% 50%,var(--c),transparent 68%);animation:drift var(--dur,28s) ease-in-out infinite alternate;}
+  @keyframes drift{from{transform:translate(0,0) scale(1)}to{transform:translate(12px,-18px) scale(1.1)}}
+
+  .glass{background:var(--glass);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);
+    box-shadow:0 1px 0 rgba(255,255,255,.14) inset,0 0 0 1px var(--line),0 20px 34px -22px rgba(0,0,0,.9);}
+
+  /* ---------- bento ---------- */
+  .b-top{position:absolute;top:50px;left:22px;right:22px;z-index:12;display:flex;justify-content:space-between;align-items:flex-start;}
+  .b-top .hi{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#7E7994;font-weight:600;}
+  .b-top h2{font-size:28px;font-weight:600;letter-spacing:-.032em;margin-top:6px;}
+  .streak-pill{display:flex;align-items:center;gap:5px;font-size:10.5px;font-weight:550;color:#F1EDF7;
+    padding:7px 11px;border-radius:15px;background:rgba(255,255,255,.06);box-shadow:0 0 0 1px rgba(255,255,255,.09) inset;}
+  .streak-pill .ms{font-size:14px;font-variation-settings:'FILL' 1;
+    background:linear-gradient(140deg,#FF9A5B,#FF6B9D);-webkit-background-clip:text;background-clip:text;color:transparent;}
+
+  .bento{position:absolute;top:118px;left:20px;right:20px;z-index:12;display:grid;
+    grid-template-columns:1fr 1fr;grid-auto-rows:min-content;gap:10px;}
+  .tile{border-radius:22px;padding:13px;position:relative;overflow:hidden;}
+  .wide{grid-column:span 2;}
+
+  .t-cont{display:flex;gap:12px;align-items:center;height:104px;padding:12px;}
+  .t-cont .cv{width:52px;height:76px;border-radius:4px 8px 8px 4px;flex:0 0 52px;position:relative;overflow:hidden;
+    background:linear-gradient(155deg,#1D3B4A,#2F6E7A);box-shadow:-3px 0 0 rgba(0,0,0,.35) inset,0 12px 20px -12px rgba(0,0,0,.9);}
+  .t-cont .cv::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 70% at 100% 0%,rgba(120,200,255,.3),transparent 60%);}
+  .t-cont .cv b{position:absolute;left:8px;right:6px;bottom:8px;font-family:'Newsreader',serif;font-size:8.5px;line-height:1.1;color:#E9F2F5;}
+  .t-cont .info{flex:1;min-width:0;}
+  .t-cont .k{font-size:8px;letter-spacing:.16em;text-transform:uppercase;color:#8E88A4;font-weight:600;}
+  .t-cont .tt{font-size:14px;font-weight:600;letter-spacing:-.015em;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .t-cont .aa{font-size:10px;color:#918CA5;margin-top:2px;}
+  .t-cont .pr{margin-top:8px;height:3px;border-radius:3px;background:rgba(255,255,255,.10);overflow:hidden;}
+  .t-cont .pr i{display:block;height:100%;width:38%;border-radius:3px;background:var(--neon);}
+  .t-cont .go{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;
+    background:var(--neon);color:#0B0A14;box-shadow:0 8px 18px -8px rgba(180,90,220,.9);}
+  .t-cont .go .ms{font-size:19px;font-variation-settings:'FILL' 1,'wght' 500;}
+
+  .ring-tile{height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;}
+  .ring{width:58px;height:58px;border-radius:50%;position:relative;display:grid;place-items:center;background:none;}
+  .ring::after{content:'';position:absolute;inset:0;border-radius:50%;z-index:0;
+    background:conic-gradient(from -90deg,#3B82F6 0%,#8B5CF6 34%,#EC4899 70%,#3B82F6 100%);
+    animation:spin 7s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .ring::before{content:'';position:absolute;inset:4px;border-radius:50%;background:#0D0F18;z-index:1;}
+  .ring b{position:relative;z-index:2;font-size:12px;font-weight:650;letter-spacing:-.02em;}
+  .ring b span{font-size:7.5px;color:#9A95AE;font-weight:500;}
+  .ring-tile .lab{font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:#8D88A2;font-weight:600;}
+  .ring-tile .sub{font-size:10px;color:#B7B2C6;font-weight:400;}
+
+  .seq-tile{height:116px;display:flex;flex-direction:column;justify-content:center;gap:2px;padding:13px;}
+  .seq-tile .flame{width:34px;height:34px;border-radius:12px;display:grid;place-items:center;margin-bottom:6px;
+    background:linear-gradient(140deg,rgba(251,146,60,.24),rgba(236,72,153,.18));box-shadow:0 0 0 1px rgba(255,255,255,.08) inset;}
+  .seq-tile .flame .ms{font-size:18px;font-variation-settings:'FILL' 1;
+    background:linear-gradient(140deg,#FFB067,#FF6B9D);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .seq-tile .n{font-size:20px;font-weight:650;letter-spacing:-.03em;}
+  .seq-tile .s{font-size:9.5px;color:#8D88A2;font-weight:400;}
+
+  .quote-tile{height:164px;display:flex;flex-direction:column;padding:15px 15px 13px;}
+  .quote-tile::before{content:'';position:absolute;inset:0;background:var(--neon-soft);opacity:.45;}
+  .quote-tile .qk{position:relative;font-size:8px;letter-spacing:.18em;text-transform:uppercase;color:#A29CB6;font-weight:600;}
+  .quote-tile p{position:relative;font-family:'Newsreader',serif;font-style:italic;font-size:15px;line-height:1.46;
+    color:#EFEBF5;margin:8px 0 auto;}
+  .quote-tile .qb{position:relative;display:flex;align-items:center;justify-content:space-between;margin-top:8px;}
+  .quote-tile .src{font-size:9px;color:#9A94AE;}
+  .quote-tile .ic{width:30px;height:30px;border-radius:11px;display:grid;place-items:center;
+    background:rgba(255,255,255,.07);box-shadow:0 0 0 1px rgba(255,255,255,.09) inset;color:#DDD8E8;}
+
+  .mini-tile{height:124px;display:flex;flex-direction:column;padding:13px;}
+  .mini-tile .mk{font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:#8D88A2;font-weight:600;}
+  .mini-covers{display:flex;gap:6px;margin-top:10px;}
+  .mc{width:30px;height:44px;border-radius:3px 6px 6px 3px;background:linear-gradient(150deg,var(--c1),var(--c2));
+    box-shadow:0 0 0 1px rgba(255,255,255,.10) inset,0 8px 14px -10px #000;}
+  .mc.more{display:grid;place-items:center;font-size:9px;color:#C9C4D8;background:rgba(255,255,255,.06);font-weight:600;}
+  .mini-tile .cnt{margin-top:auto;font-size:15px;font-weight:650;letter-spacing:-.02em;}
+  .mini-tile .cnt span{font-size:9.5px;color:#8D88A2;font-weight:450;letter-spacing:0;}
+
+  .goal-tile{height:124px;display:flex;flex-direction:column;justify-content:space-between;padding:13px;}
+  .goal-tile .gv{font-size:15px;font-weight:650;letter-spacing:-.02em;margin-top:3px;}
+  .goal-tile .gv span{font-size:9.5px;color:#8D88A2;font-weight:450;}
+  .wdots{display:flex;gap:4px;margin-top:8px;}
+  .wdots i{flex:1;height:16px;border-radius:6px;background:rgba(255,255,255,.09);}
+  .wdots i.f{background:linear-gradient(180deg,rgba(139,92,246,.7),rgba(59,130,246,.6));}
+  .wdots i.on{background:var(--neon);box-shadow:0 0 12px rgba(236,72,153,.6);}
+
+  .dock{position:absolute;left:20px;right:20px;bottom:20px;height:64px;border-radius:32px;z-index:20;
+    display:flex;align-items:center;justify-content:space-around;padding:0 10px;}
+  .d-item{width:48px;height:48px;border-radius:18px;display:grid;place-items:center;color:#8C87A0;position:relative;}
+  .d-item .ms{font-size:22px;}
+  .d-item.on{color:#0A0A12;}
+  .d-item.on::before{content:'';position:absolute;inset:4px;border-radius:15px;background:var(--neon);
+    box-shadow:0 10px 20px -10px rgba(190,90,220,.9);}
+  .d-item.on .ms{position:relative;font-variation-settings:'FILL' 1,'wght' 500;color:#0A0A12;}
+
+  /* ---------- reader ---------- */
+  .r-edge{position:absolute;top:0;bottom:0;width:26px;z-index:8;pointer-events:none;}
+  .r-edge.l{left:0;background:linear-gradient(90deg,rgba(59,130,246,.28),transparent);}
+  .r-edge.r{right:0;background:linear-gradient(270deg,rgba(236,72,153,.24),transparent);}
+  .r-top{position:absolute;top:38px;left:0;right:0;height:44px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 20px;z-index:14;color:#A7A2B8;}
+  .r-top .ms{font-size:21px;}
+  .r-top .ch{font-size:9px;letter-spacing:.19em;text-transform:uppercase;color:#807B95;font-weight:600;}
+  .r-art{position:absolute;top:94px;left:30px;right:26px;z-index:10;}
+  .r-art .bk{font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:#8B86A0;font-weight:600;}
+  .r-art h2{font-family:'Newsreader',serif;font-size:29px;line-height:1.1;font-weight:500;letter-spacing:-.012em;
+    margin:8px 0 16px;color:#F4F0E8;}
+  .r-art p{font-family:'Newsreader',serif;font-size:16.5px;line-height:1.76;color:#C3BECF;margin-bottom:14px;}
+  .r-art p .first{float:left;font-size:46px;line-height:.8;padding:6px 8px 0 0;font-weight:500;color:#F2EEE4;}
+  .r-art .glowword{color:#F7F3EA;background:linear-gradient(100deg,rgba(139,92,246,.34),rgba(236,72,153,.28));
+    border-radius:3px;padding:1px 3px;-webkit-box-decoration-break:clone;box-decoration-break:clone;}
+  .r-rail{position:absolute;right:12px;top:120px;bottom:120px;width:2.5px;border-radius:3px;background:rgba(255,255,255,.09);z-index:14;}
+  .r-rail i{display:block;width:100%;height:44%;border-radius:3px;background:var(--neon);box-shadow:0 0 12px rgba(139,92,246,.7);}
+  .r-foot{position:absolute;left:0;right:0;bottom:100px;text-align:center;font-size:9px;letter-spacing:.18em;
+    color:#6B6680;font-weight:550;z-index:14;}
+
+  /* ---------- library ---------- */
+  .lib-top{position:absolute;top:50px;left:22px;right:22px;z-index:12;}
+  .lib-top .row{display:flex;align-items:center;justify-content:space-between;}
+  .lib-top h2{font-size:27px;font-weight:600;letter-spacing:-.032em;}
+  .sortbtn{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#D9D5E4;
+    background:rgba(255,255,255,.06);box-shadow:0 0 0 1px rgba(255,255,255,.09) inset;}
+  .sortbtn .ms{font-size:18px;}
+  .search{margin-top:14px;height:44px;border-radius:22px;display:flex;align-items:center;gap:9px;padding:0 15px;
+    font-size:11.5px;color:#7E7994;}
+  .search .ms{font-size:18px;color:#8D88A2;}
+  .fchips{display:flex;gap:7px;margin-top:12px;overflow:hidden;}
+  .fchip{flex:0 0 auto;height:30px;padding:0 13px;border-radius:15px;display:flex;align-items:center;
+    font-size:10.5px;font-weight:500;color:#B4AFC4;background:rgba(255,255,255,.05);
+    box-shadow:0 0 0 1px rgba(255,255,255,.07) inset;}
+  .fchip.on{color:#0B0A12;background:var(--neon);font-weight:600;box-shadow:0 8px 18px -10px rgba(190,90,220,.9);}
+
+  .grid{position:absolute;top:196px;left:22px;right:22px;z-index:12;display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px;}
+  .gbook{position:relative;}
+  .gbook .cv{height:132px;border-radius:4px 10px 10px 4px;position:relative;overflow:hidden;
+    background:linear-gradient(155deg,var(--c1),var(--c2));
+    box-shadow:0 0 0 1px rgba(255,255,255,.10) inset,0 16px 24px -14px #000;}
+  .gbook .cv::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 70% at 100% 0%,rgba(255,255,255,.24),transparent 58%);}
+  .gbook .cv b{position:absolute;left:9px;right:9px;bottom:9px;font-family:'Newsreader',serif;font-size:9px;line-height:1.13;
+    color:rgba(255,255,255,.95);font-weight:500;}
+  .gbook.live .cv{box-shadow:0 0 0 1.5px transparent,0 0 22px -4px rgba(139,92,246,.55);}
+  .gbook.live .cv::after{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;
+    background:var(--neon);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;}
+  .gbook .nm{font-size:9.5px;color:#ABA6BC;margin-top:7px;font-weight:450;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .gbook .pct{font-size:8.5px;color:#6F6B84;margin-top:1px;}
+
+  .fab{position:absolute;right:22px;bottom:100px;width:54px;height:54px;border-radius:50%;z-index:22;display:grid;place-items:center;
+    background:var(--neon);color:#0B0A14;box-shadow:0 16px 30px -12px rgba(190,90,220,.9),0 1px 0 rgba(255,255,255,.4) inset;}
+  .fab .ms{font-size:26px;font-variation-settings:'wght' 400;}
+
+  /* ---------- strip ---------- */
+  .strip{max-width:1260px;margin:38px auto 0;border-radius:26px;padding:24px 28px;
+    background:rgba(255,255,255,.035);box-shadow:0 0 0 1px rgba(255,255,255,.07) inset;
+    display:grid;grid-template-columns:1.05fr 1fr 1fr;gap:34px;}
+  .strip h5{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:#7C7790;margin-bottom:12px;font-weight:600;}
+  .icons{display:flex;gap:9px;}
+  .ic-tile{width:46px;height:46px;border-radius:15px;display:grid;place-items:center;position:relative;
+    background:rgba(255,255,255,.05);box-shadow:0 0 0 1px rgba(255,255,255,.09) inset;}
+  .ic-tile::after{content:'';position:absolute;inset:0;border-radius:15px;padding:1px;background:var(--neon);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.55;}
+  .ic-tile .ms{font-size:22px;font-variation-settings:'FILL' 1,'wght' 400;
+    background:var(--neon);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .motion{display:flex;flex-direction:column;gap:8px;}
+  .m{display:flex;align-items:center;gap:9px;font-size:11px;color:#9A95AC;}
+  .m b{color:#E7E4EF;font-weight:600;font-size:11.5px;}
+  .m .dot{width:6px;height:6px;border-radius:50%;background:var(--neon);flex:0 0 6px;}
+  .m code{font-family:ui-monospace,monospace;font-size:9.5px;color:#757088;}
+  .themes{display:flex;gap:8px;}
+  .th{flex:1;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.10);}
+  .th .sw{height:38px;}
+  .th span{display:block;font-size:8.5px;text-align:center;padding:5px 0 6px;color:#ABA6BC;background:rgba(255,255,255,.04);font-weight:500;}
+</style>
+</head>
+<body>
+<div class="bg" aria-hidden="true">
+  <i style="--c:#2F6BFF;left:-220px;top:-200px;width:820px;height:680px"></i>
+  <i style="--c:#8B5CF6;left:880px;top:-160px;width:780px;height:640px"></i>
+  <i style="--c:#EC4899;left:300px;top:820px;width:760px;height:600px;opacity:.4"></i>
+</div>
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">Protótipo B · Afterglow</div>
+      <h1>A biblioteca<br/>depois da <em>meia-noite</em>.</h1>
+      <p class="lede">Energia em modo noturno: preto profundo, vidro frio e neon azul→violeta→magenta. Bento grid no lugar da estante, leitura com halo nas bordas. Sem IA — só luz.</p>
+    </div>
+    <div class="attrs">
+      <div class="attr"><b>Bento</b> · 4 módulos</div>
+      <div class="attr"><b>Neon</b> · 4 stops, sem texto em cima</div>
+      <div class="attr"><b>Serif</b> só no livro e nos trechos</div>
+    </div>
+  </header>
+
+  <section class="board">
+
+    <!-- ============ BENTO ============ -->
+    <figure class="device">
+      <div class="phone">
+        <div class="mesh">
+          <i style="--c:#2F6BFF;left:-110px;top:-80px;width:340px;height:340px;--dur:26s"></i>
+          <i style="--c:#8B5CF6;left:170px;top:120px;width:300px;height:300px;--dur:34s;opacity:.4"></i>
+          <i style="--c:#EC4899;left:-90px;top:520px;width:320px;height:320px;--dur:30s;opacity:.32"></i>
+        </div>
+        <div class="cam"></div>
+        <div class="status"><span>23:41</span><span class="ic"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+
+        <div class="b-top">
+          <div><div class="hi">Quinta, 7 de dezembro</div><h2>Sua noite</h2></div>
+          <div class="streak-pill"><span class="ms">local_fire_department</span>12</div>
+        </div>
+
+        <div class="bento">
+          <div class="tile glass wide t-cont">
+            <div class="cv"><b>O Nome do Vento</b></div>
+            <div class="info">
+              <div class="k">Continuar</div>
+              <div class="tt">O Nome do Vento</div>
+              <div class="aa">Patrick Rothfuss</div>
+              <div class="pr"><i></i></div>
+            </div>
+            <div class="go"><span class="ms">play_arrow</span></div>
+          </div>
+
+          <div class="tile glass ring-tile">
+            <div class="ring"><b>18<span>/20</span></b></div>
+            <div class="lab">Hoje</div>
+            <div class="sub">minutos</div>
+          </div>
+
+          <div class="tile glass seq-tile">
+            <div class="flame"><span class="ms">local_fire_department</span></div>
+            <div class="n">12 dias</div>
+            <div class="s">sequência ativa</div>
+          </div>
+
+          <div class="tile glass wide quote-tile">
+            <div class="qk">Trecho salvo</div>
+            <p>“O nome de uma coisa é a coisa inteira, e quem o descobre deixa de ser apenas alguém que olha.”</p>
+            <div class="qb">
+              <span class="src">O Nome do Vento · p. 128</span>
+              <div class="ic"><span class="ms" style="font-size:15px">ios_share</span></div>
+            </div>
+          </div>
+
+          <div class="tile glass mini-tile">
+            <div class="mk">Na estante</div>
+            <div class="mini-covers">
+              <div class="mc" style="--c1:#3A2C54;--c2:#6B4B8A"></div>
+              <div class="mc" style="--c1:#7A3020;--c2:#B85A38"></div>
+              <div class="mc" style="--c1:#1F4A48;--c2:#2F7A70"></div>
+              <div class="mc more">+3</div>
+            </div>
+            <div class="cnt">6 <span>livros</span></div>
+          </div>
+
+          <div class="tile glass goal-tile">
+            <div>
+              <div class="mk" style="font-size:8px;letter-spacing:.15em;text-transform:uppercase;color:#8D88A2;font-weight:600">Semana</div>
+              <div class="gv">5<span>/7 dias</span></div>
+            </div>
+            <div class="wdots"><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="f"></i><i class="on"></i><i></i></div>
+          </div>
+        </div>
+
+        <div class="dock glass">
+          <div class="d-item on"><span class="ms">grid_view</span></div>
+          <div class="d-item"><span class="ms">auto_stories</span></div>
+          <div class="d-item"><span class="ms">format_quote</span></div>
+          <div class="d-item"><span class="ms">tune</span></div>
+        </div>
+      </div>
+      <figcaption><b>01 · Painel</b>Bento de vidro: progresso, meta, sequência, trecho e acervo num só olhar.</figcaption>
+    </figure>
+
+    <!-- ============ READER ============ -->
+    <figure class="device">
+      <div class="phone">
+        <div class="mesh" style="opacity:.65">
+          <i style="--c:#2F6BFF;left:-120px;top:-100px;width:320px;height:320px;--dur:32s"></i>
+          <i style="--c:#EC4899;left:200px;top:420px;width:300px;height:300px;--dur:26s;opacity:.4"></i>
+        </div>
+        <div class="r-edge l"></div><div class="r-edge r"></div>
+        <div class="cam"></div>
+        <div class="status"><span>23:52</span><span class="ic"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+
+        <div class="r-top">
+          <span class="ms">arrow_back</span>
+          <span class="ch">Capítulo 12</span>
+          <span class="ms">bookmark_border</span>
+        </div>
+        <div class="r-rail"><i></i></div>
+
+        <div class="r-art">
+          <div class="bk">O nome do vento</div>
+          <h2>O nome das coisas</h2>
+          <p><span class="first">F</span>oi numa noite de inverno, quando o vento batia nas janelas da universidade, que ouvi pela primeira vez o nome que levaria comigo para sempre.</p>
+          <p>O mestre falava baixo, como quem entrega um segredo: <span class="glowword">o nome de uma coisa é a coisa inteira</span>, e quem o descobre deixa de ser apenas alguém que olha.</p>
+          <p>Fechei os olhos. Do lado de fora, a neve cobria os telhados, e eu já não sabia se o frio vinha do inverno ou da certeza de que nada voltaria a ser pequeno.</p>
+        </div>
+
+        <div class="r-foot">128</div>
+
+        <div class="dock glass">
+          <div class="d-item"><span class="ms">format_list_bulleted</span></div>
+          <div class="d-item"><span class="ms">text_fields</span></div>
+          <div class="d-item"><span class="ms">format_quote</span></div>
+          <div class="d-item on"><span class="ms">headphones</span></div>
+        </div>
+      </div>
+      <figcaption><b>02 · Leitura</b>Preto com halo azul/magenta nas laterais; a frase marcada recebe vidro colorido, não texto colorido.</figcaption>
+    </figure>
+
+    <!-- ============ LIBRARY ============ -->
+    <figure class="device">
+      <div class="phone">
+        <div class="mesh" style="opacity:.55">
+          <i style="--c:#8B5CF6;left:-100px;top:-60px;width:320px;height:320px;--dur:30s"></i>
+          <i style="--c:#FB923C;left:180px;top:600px;width:280px;height:280px;--dur:36s;opacity:.35"></i>
+        </div>
+        <div class="cam"></div>
+        <div class="status"><span>23:58</span><span class="ic"><span class="ms">signal_cellular_alt</span><span class="ms">wifi</span><span class="ms">battery_full</span></span></div>
+
+        <div class="lib-top">
+          <div class="row"><h2>Biblioteca</h2><div class="sortbtn"><span class="ms">sort</span></div></div>
+          <div class="search glass"><span class="ms">search</span>Título, autor ou trecho</div>
+          <div class="fchips">
+            <div class="fchip on">Todos</div>
+            <div class="fchip">Lendo</div>
+            <div class="fchip">Concluídos</div>
+            <div class="fchip">Quotes</div>
+          </div>
+        </div>
+
+        <div class="grid">
+          <div class="gbook live">
+            <div class="cv" style="--c1:#1F3B4A;--c2:#2F7A86"><b>O Nome do Vento</b></div>
+            <div class="nm">O Nome do Vento</div><div class="pct">38% · lendo</div>
+          </div>
+          <div class="gbook live">
+            <div class="cv" style="--c1:#3A2C54;--c2:#6B4B8A"><b>A Sombra do Vento</b></div>
+            <div class="nm">A Sombra do Vento</div><div class="pct">62% · lendo</div>
+          </div>
+          <div class="gbook">
+            <div class="cv" style="--c1:#7A3020;--c2:#B85A38"><b>Cem Anos de Solidão</b></div>
+            <div class="nm">Cem Anos de Solidão</div><div class="pct">12% · pausado</div>
+          </div>
+          <div class="gbook">
+            <div class="cv" style="--c1:#1F4A48;--c2:#2F7A70"><b>Dom Casmurro</b></div>
+            <div class="nm">Dom Casmurro</div><div class="pct">Concluído</div>
+          </div>
+          <div class="gbook">
+            <div class="cv" style="--c1:#5A4A1E;--c2:#A98A34"><b>Stoner</b></div>
+            <div class="nm">Stoner</div><div class="pct">62% · lendo</div>
+          </div>
+          <div class="gbook">
+            <div class="cv" style="--c1:#2A2A34;--c2:#565666"><b>Édipo Rei</b></div>
+            <div class="nm">Édipo Rei</div><div class="pct">Não iniciado</div>
+          </div>
+        </div>
+
+        <div class="fab"><span class="ms">add</span></div>
+
+        <div class="dock glass">
+          <div class="d-item"><span class="ms">grid_view</span></div>
+          <div class="d-item on"><span class="ms">auto_stories</span></div>
+          <div class="d-item"><span class="ms">format_quote</span></div>
+          <div class="d-item"><span class="ms">tune</span></div>
+        </div>
+      </div>
+      <figcaption><b>03 · Biblioteca</b>Grade escura; capas em leitura ganham aro de neon girando devagar.</figcaption>
+    </figure>
+
+  </section>
+
+  <section class="strip">
+    <div>
+      <h5>Ícones · traço + preenchimento</h5>
+      <div class="icons">
+        <div class="ic-tile"><span class="ms">grid_view</span></div>
+        <div class="ic-tile"><span class="ms">auto_stories</span></div>
+        <div class="ic-tile"><span class="ms">play_arrow</span></div>
+        <div class="ic-tile"><span class="ms">format_quote</span></div>
+        <div class="ic-tile"><span class="ms">local_fire_department</span></div>
+      </div>
+    </div>
+    <div>
+      <h5>Movimento</h5>
+      <div class="motion">
+        <div class="m"><span class="dot"></span><div><b>Halo respirando</b> · 9 s <code>pulse</code></div></div>
+        <div class="m"><span class="dot"></span><div><b>Anel girando</b> · 7 s linear <code>spin</code></div></div>
+        <div class="m"><span class="dot"></span><div><b>Aurora à deriva</b> · 26–34 s <code>drift</code></div></div>
+      </div>
+    </div>
+    <div>
+      <h5>Temas de leitura</h5>
+      <div class="themes">
+        <div class="th"><div class="sw" style="background:#0B0D14"></div><span>Meia-noite</span></div>
+        <div class="th"><div class="sw" style="background:#22242E"></div><span>Grafite</span></div>
+        <div class="th"><div class="sw" style="background:#F1E3CB"></div><span>Sépia</span></div>
+        <div class="th"><div class="sw" style="background:#FBF2E9"></div><span>Papel</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

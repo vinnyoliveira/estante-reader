@@ -1,0 +1,26 @@
+# Gradle / Android
+.gradle/
+build/
+local.properties
+*.iml
+.idea/
+captures/
+estante-android/.gradle/
+estante-android/build/
+estante-android/app/build/
+estante-android/local.properties
+
+# Assinatura — nunca versionar
+*.keystore
+*.jks
+*.p12
+*.pem
+
+# Saídas de build antigas
+dist/
+mobile/
+
+# Sistema
+.DS_Store
+Thumbs.db
+desktop.ini

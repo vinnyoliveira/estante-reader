@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>app de referência × Google AI Era — Sinergia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,100..1000&family=Newsreader:ital,opsz,wght@0,6..72,200..800;1,6..72,200..800&family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1A1922;
+    --ink-2:#4E4A5C;
+    --ink-3:#8B8698;
+    --energy:linear-gradient(100deg,#5B7CFA 0%,#9D8BFF 30%,#FF8FC7 64%,#FFB27A 100%);
+    --energy-soft:linear-gradient(120deg,rgba(91,124,250,.22),rgba(157,139,255,.22) 32%,rgba(255,143,199,.22) 66%,rgba(255,178,122,.24) 100%);
+    --glass:linear-gradient(155deg,rgba(255,255,255,.66),rgba(255,255,255,.34));
+    --glass-line:rgba(255,255,255,.72);
+    --radius-phone:46px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{background:#0B0B0E;}
+  body{
+    font-family:'Google Sans Flex',system-ui,sans-serif;
+    color:#F2EFE8;-webkit-font-smoothing:antialiased;
+    padding:62px 52px 70px;min-width:1620px;
+    background:
+      radial-gradient(900px 520px at 10% -6%, rgba(91,124,250,.16), transparent 62%),
+      radial-gradient(860px 520px at 92% 2%, rgba(255,143,199,.13), transparent 62%),
+      radial-gradient(760px 520px at 50% 108%, rgba(255,178,122,.10), transparent 60%),
+      #0B0B0E;
+  }
+  .material-symbols-rounded{
+    font-family:'Material Symbols Rounded';font-weight:normal;font-style:normal;line-height:1;
+    display:inline-block;white-space:nowrap;direction:ltr;
+    font-variation-settings:'FILL' 0,'wght' 300,'GRAD' 0,'opsz' 24;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  /* ---------------- header ---------------- */
+  header{max-width:1548px;margin:0 auto 38px;display:flex;align-items:flex-end;justify-content:space-between;gap:44px;}
+  .eyebrow{font-size:11.5px;letter-spacing:.19em;text-transform:uppercase;color:#928E9A;margin-bottom:14px;font-weight:500;}
+  h1{font-size:52px;line-height:1.03;font-weight:600;letter-spacing:-.028em;max-width:840px;}
+  h1 .grad{background:var(--energy);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .lede{margin-top:15px;font-size:17px;line-height:1.52;color:#B5B1BC;max-width:660px;font-weight:350;}
+  .thesis{border-left:2px solid transparent;border-image:var(--energy) 1;padding-left:18px;max-width:420px;}
+  .thesis p{font-size:14.5px;line-height:1.56;color:#CBC7D2;font-weight:350;}
+  .thesis strong{color:#F4F1EA;font-weight:550;}
+  .thesis .small{font-size:12.5px;color:#8C8894;margin-top:10px;}
+
+  /* ---------------- layout ---------------- */
+  .phones{max-width:1548px;margin:0 auto;display:grid;grid-template-columns:repeat(4,360px);gap:34px;justify-content:center;}
+  .device{position:relative;}
+  .caption{margin-top:17px;display:flex;gap:9px;align-items:baseline;min-height:34px;}
+  .caption b{font-size:13.5px;font-weight:600;color:#EFEBE3;letter-spacing:-.01em;white-space:nowrap;}
+  .caption span{font-size:12px;color:#8B8793;font-weight:350;line-height:1.4;}
+  .phone{
+    width:360px;height:780px;border-radius:var(--radius-phone);position:relative;overflow:hidden;
+    background:#F0EBF7;
+    box-shadow:0 0 0 1px rgba(255,255,255,.10),0 40px 80px -22px rgba(0,0,0,.8),0 14px 30px rgba(0,0,0,.45);
+    isolation:isolate;
+  }
+  .phone::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.10);z-index:60;}
+  .cam{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:9px;height:9px;border-radius:50%;
+    background:#0A0A0C;box-shadow:0 0 0 1px rgba(255,255,255,.07);z-index:55;}
+  .status{position:absolute;top:0;left:0;right:0;height:36px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 26px;font-size:11px;font-weight:550;z-index:50;letter-spacing:.01em;}
+  .status .icons{display:flex;gap:5px;align-items:center;}
+  .status .icons .material-symbols-rounded{font-size:14px;font-variation-settings:'wght' 400;}
+  .on-light{color:#1C1B24;}
+  .on-dark{color:#F0EDE6;}
+
+  /* ---------------- aurora + grain ---------------- */
+  .aurora{position:absolute;inset:0;z-index:0;overflow:hidden;}
+  .aurora i{position:absolute;border-radius:50%;filter:blur(30px);opacity:.92;
+    background:radial-gradient(circle at 50% 50%,var(--c),transparent 68%);}
+  .grain{position:absolute;inset:0;z-index:2;pointer-events:none;opacity:.16;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='140' height='140'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/></filter><rect width='140' height='140' filter='url(%23n)' opacity='.55'/></svg>");}
+
+  .au-lib{background:linear-gradient(180deg,#F2EEFB 0%,#EFEAF7 55%,#F7EDF2 100%);}
+  .au-catch{background:linear-gradient(180deg,#F7F0F8 0%,#F3EDF8 60%,#FDF1EC 100%);}
+  .au-goal{background:linear-gradient(180deg,#EDF3FD 0%,#F0EEFA 62%,#FCF0EE 100%);}
+  .au-read{background:#0A0C16;}
+
+  /* ---------------- glass ---------------- */
+  .glass{background:var(--glass);backdrop-filter:blur(26px) saturate(165%);-webkit-backdrop-filter:blur(26px) saturate(165%);
+    box-shadow:0 1px 0 var(--glass-line) inset,0 0 0 1px rgba(255,255,255,.22),0 14px 30px -12px rgba(58,44,96,.24);}
+  .glass-dark{background:linear-gradient(155deg,rgba(255,255,255,.13),rgba(255,255,255,.05));
+    backdrop-filter:blur(22px) saturate(150%);-webkit-backdrop-filter:blur(22px) saturate(150%);
+    box-shadow:0 1px 0 rgba(255,255,255,.20) inset,0 0 0 1px rgba(255,255,255,.10),0 18px 34px -18px rgba(0,0,0,.8);}
+  .ring-energy{padding:1px;background:var(--energy);border-radius:inherit;}
+  .ring-energy > *{border-radius:inherit;}
+
+  /* ================= 1. LIBRARY ================= */
+  .lib-head{position:absolute;top:50px;left:24px;right:24px;z-index:12;display:flex;justify-content:space-between;align-items:flex-start;}
+  .lib-title{font-size:29px;font-weight:600;letter-spacing:-.032em;color:var(--ink);}
+  .lib-sub{font-size:11.5px;color:#6B6579;margin-top:4px;font-weight:400;}
+  .head-actions{display:flex;align-items:center;gap:9px;}
+  .icon-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#3F3A4D;}
+  .icon-btn .material-symbols-rounded{font-size:20px;}
+  .goal{
+    width:62px;height:62px;border-radius:50%;position:relative;display:grid;place-items:center;
+    background:conic-gradient(from -90deg,#5B7CFA 0%,#9D8BFF 30%,#FF8FC7 64%,#FFB27A 86%,#5B7CFA 100%);
+    box-shadow:0 8px 20px rgba(120,100,170,.28);
+  }
+  .goal::before{content:'';position:absolute;inset:4px;border-radius:50%;background:rgba(250,247,255,.94);backdrop-filter:blur(8px);}
+  .goal-inner{position:relative;text-align:center;line-height:1;}
+  .goal-inner b{font-size:14px;color:var(--ink);font-weight:650;letter-spacing:-.02em;}
+  .goal-inner span{display:block;font-size:8px;color:#7E788C;margin-top:3px;font-weight:500;}
+
+  .chips{position:absolute;top:140px;left:0;right:0;display:flex;gap:7px;padding:0 24px;overflow:hidden;z-index:12;}
+  .chip{flex:0 0 auto;height:33px;padding:0 14px;border-radius:17px;display:flex;align-items:center;
+    font-size:11.5px;font-weight:500;color:#4C4658;background:rgba(255,255,255,.46);
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset,0 0 0 1px rgba(255,255,255,.35);backdrop-filter:blur(14px);}
+  .chip.active{color:#1A1726;background:linear-gradient(150deg,rgba(255,255,255,.92),rgba(233,225,255,.86));
+    box-shadow:0 1px 0 #fff inset,0 0 0 1px rgba(255,255,255,.85),0 6px 14px -6px rgba(120,100,180,.4);font-weight:600;}
+
+  .section{position:absolute;left:0;right:0;z-index:12;}
+  .sec-head{display:flex;align-items:center;justify-content:space-between;padding:0 24px;margin-bottom:11px;}
+  .sec-head h3{font-size:12.5px;font-weight:600;color:#332E42;letter-spacing:-.005em;}
+  .sec-head .meta{font-size:10.5px;color:#7C7689;font-weight:400;margin-left:8px;}
+  .arrows{display:flex;gap:7px;}
+  .arrow{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#3E394E;
+    background:rgba(255,255,255,.55);box-shadow:0 1px 0 rgba(255,255,255,.8) inset,0 0 0 1px rgba(255,255,255,.45),0 6px 12px -8px rgba(60,45,100,.5);}
+  .arrow .material-symbols-rounded{font-size:16px;font-variation-settings:'wght' 400;}
+  .arrow.dim{opacity:.4;}
+
+  .slide{display:flex;gap:11px;padding-left:24px;overflow:hidden;}
+  .cont-card{flex:0 0 calc(100% - 46px);border-radius:22px;padding:11px;display:flex;gap:12px;align-items:center;}
+  .cont-card.peek .mini-cover span,.cont-card.peek .cc-meta{visibility:hidden;}
+  .mini-cover{width:56px;height:78px;border-radius:4px 8px 8px 4px;flex:0 0 56px;position:relative;overflow:hidden;
+    background:linear-gradient(150deg,var(--c1),var(--c2));box-shadow:-3px 0 0 rgba(0,0,0,.18) inset,0 10px 18px -10px rgba(20,16,40,.6);}
+  .mini-cover::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(112deg,rgba(255,255,255,.08) 0 1px,transparent 1px 8px);}
+  .mini-cover span{position:absolute;left:7px;right:7px;bottom:7px;font-family:'Newsreader',serif;font-size:8px;line-height:1.1;color:rgba(255,255,255,.94);}
+  .cc-meta{flex:1;min-width:0;}
+  .cc-meta b{display:block;font-size:12.5px;font-weight:600;color:#221E2E;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .cc-meta .au{font-size:10.5px;color:#6E6879;margin-top:2px;font-weight:400;}
+  .bar{height:3px;border-radius:3px;background:rgba(60,50,90,.13);margin-top:9px;overflow:hidden;}
+  .bar i{display:block;height:100%;border-radius:3px;background:var(--energy);}
+  .cc-meta .pct{display:block;font-size:9.5px;color:#7B7588;margin-top:5px;font-weight:450;}
+
+  .shelf-rail{position:absolute;left:0;right:0;top:398px;z-index:12;}
+  .covers{display:flex;gap:13px;padding-left:24px;align-items:flex-end;height:188px;}
+  .cov{flex:0 0 96px;height:164px;border-radius:3px 7px 7px 3px;position:relative;overflow:hidden;
+    background:linear-gradient(150deg,var(--c1),var(--c2));
+    box-shadow:
+      -4px 0 0 rgba(0,0,0,.16) inset,
+      0 0 0 1px rgba(255,255,255,.14) inset,
+      0 16px 26px -14px rgba(30,22,60,.62);}
+  .cov::before{content:'';position:absolute;inset:0;background:
+    radial-gradient(120% 70% at 100% 0%,rgba(255,255,255,.22),transparent 58%),
+    repeating-linear-gradient(108deg,rgba(255,255,255,.06) 0 1px,transparent 1px 9px);}
+  .cov::after{content:'';position:absolute;right:0;top:4px;bottom:4px;width:4px;border-radius:0 4px 4px 0;
+    background:repeating-linear-gradient(180deg,#F4EEE2 0 1px,#CFC6B4 1px 2px);opacity:.9;}
+  .cov b{position:absolute;left:9px;right:13px;bottom:10px;font-family:'Newsreader',serif;font-weight:500;
+    font-size:10.5px;line-height:1.12;color:rgba(255,255,255,.95);letter-spacing:-.005em;z-index:1;}
+  .cov .pg{position:absolute;left:9px;top:9px;font-size:7.5px;letter-spacing:.1em;color:rgba(255,255,255,.62);font-weight:500;}
+  .cov.peek{flex:0 0 34px;}
+  .cov.peek b,.cov.peek .pg{display:none;}
+  .cov.done::before{background:radial-gradient(120% 70% at 100% 0%,rgba(255,255,255,.3),transparent 58%),
+    repeating-linear-gradient(108deg,rgba(255,255,255,.06) 0 1px,transparent 1px 9px);}
+  .cov.done .pg{color:rgba(255,255,255,.85);}
+  .rail-line{height:9px;margin:9px 20px 0;border-radius:7px;
+    background:linear-gradient(180deg,rgba(255,255,255,.62),rgba(255,255,255,.16));
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(255,255,255,.35),0 10px 18px -12px rgba(56,38,104,.5);}
+  .dots{display:flex;gap:5px;justify-content:center;margin-top:12px;}
+  .dots i{width:5px;height:5px;border-radius:3px;background:rgba(70,58,110,.22);}
+  .dots i.on{width:14px;background:var(--energy);}
+
+  .navbar{position:absolute;left:20px;right:20px;bottom:16px;height:62px;border-radius:31px;z-index:20;
+    display:flex;align-items:center;justify-content:space-around;padding:0 8px;color:#6E6879;}
+  .nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;width:60px;font-size:8.5px;font-weight:500;}
+  .nav-item .material-symbols-rounded{font-size:21px;}
+  .nav-item.active{color:#1F1B2C;}
+  .nav-item.active .iw{background:linear-gradient(140deg,rgba(255,255,255,.95),rgba(230,222,255,.9));border-radius:15px;padding:3px 15px;
+    box-shadow:0 0 0 1px rgba(255,255,255,.8),0 6px 12px -8px rgba(90,70,160,.6);}
+  .nav-item.active .material-symbols-rounded{font-variation-settings:'FILL' 1,'wght' 400;
+    background:var(--energy);-webkit-background-clip:text;background-clip:text;color:transparent;}
+
+  /* ================= 2. READER (dark) ================= */
+  .reader-glow{position:absolute;inset:0;z-index:1;pointer-events:none;
+    background:
+      radial-gradient(420px 260px at 8% 4%, rgba(76,110,235,.30), transparent 62%),
+      radial-gradient(420px 300px at 96% 16%, rgba(216,96,178,.22), transparent 64%),
+      radial-gradient(460px 320px at 50% 104%, rgba(255,146,88,.20), transparent 60%);}
+  .reader-edge{position:absolute;left:0;right:0;top:36px;height:1px;z-index:14;
+    background:linear-gradient(90deg,transparent,rgba(120,150,255,.55),rgba(255,143,199,.5),transparent);opacity:.75;}
+  .r-top{position:absolute;top:36px;left:0;right:0;height:46px;display:flex;align-items:center;justify-content:space-between;
+    padding:0 18px;z-index:14;color:#B9B4C6;}
+  .r-top .material-symbols-rounded{font-size:21px;}
+  .r-top .chapter{font-size:10px;letter-spacing:.15em;text-transform:uppercase;color:#8F8AA0;font-weight:500;}
+  .r-page{position:absolute;top:84px;left:0;right:0;z-index:10;padding:0 32px;color:#E8E4DA;
+    max-height:432px;overflow:hidden;
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 84%,transparent 100%);
+    mask-image:linear-gradient(180deg,#000 0%,#000 84%,transparent 100%);}
+  .r-page .kick{font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#9C93AE;font-weight:550;}
+  .r-page h2{font-family:'Newsreader',serif;font-weight:500;font-size:30px;line-height:1.12;letter-spacing:-.012em;margin:9px 0 18px;color:#F5F1E7;}
+  .r-page p{font-family:'Newsreader',serif;font-size:16.5px;line-height:1.72;color:#C9C4BC;margin-bottom:14px;font-weight:400;}
+  .r-page p .first{float:left;font-size:44px;line-height:.82;padding:6px 8px 0 0;font-weight:500;color:#F3EEE3;}
+  .r-page p.dim{color:#9A94A6;}
+
+  .ai-card{position:absolute;left:20px;right:20px;bottom:96px;z-index:22;border-radius:20px;padding:1px;
+    background:linear-gradient(140deg,rgba(120,150,255,.55),rgba(255,143,199,.45) 52%,rgba(255,178,122,.45));}
+  .ai-inner{border-radius:19px;padding:12px 13px;background:linear-gradient(155deg,rgba(24,26,44,.86),rgba(18,19,34,.92));
+    backdrop-filter:blur(22px);display:flex;gap:11px;}
+  .ai-mark{width:34px;height:34px;border-radius:11px;flex:0 0 34px;display:grid;place-items:center;
+    background:var(--energy-soft);box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;}
+  .ai-mark .material-symbols-rounded{font-size:18px;font-variation-settings:'FILL' 1,'wght' 400;
+    background:var(--energy);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .ai-body{flex:1;min-width:0;}
+  .ai-body .t{font-size:11px;font-weight:600;color:#EFEBE4;letter-spacing:-.005em;}
+  .ai-body .d{font-size:10.5px;line-height:1.45;color:#A9A3B6;margin-top:3px;font-weight:400;}
+  .ai-body .d b{color:#DCD7E4;font-weight:550;}
+  .ai-more{color:#8B86A0;align-self:flex-start;}
+  .ai-more .material-symbols-rounded{font-size:18px;}
+
+  .rtools{position:absolute;left:18px;right:18px;bottom:16px;height:64px;border-radius:32px;z-index:24;
+    display:flex;align-items:center;gap:3px;padding:0 8px;}
+  .rtool{flex:1;height:48px;border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+    color:#C6C1D0;position:relative;}
+  .rtool .material-symbols-rounded{font-size:20px;}
+  .rtool .tl{font-size:8px;font-weight:500;letter-spacing:.01em;color:#9691A4;}
+  .rtool.primary{background:var(--energy);color:#14121F;box-shadow:0 10px 20px -8px rgba(140,110,255,.7);}
+  .rtool.primary .tl{color:rgba(20,18,31,.78);font-weight:600;}
+  .rtool.primary .material-symbols-rounded{font-variation-settings:'FILL' 1,'wght' 500;}
+  .rprogress{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.07);z-index:23;}
+  .rprogress i{display:block;height:100%;width:62%;background:var(--energy);}
+
+  /* ================= 3. CATCH ME UP ================= */
+  .catch-back{position:absolute;top:84px;left:0;right:0;padding:0 28px;z-index:4;filter:blur(6px);opacity:.55;}
+  .catch-back h2{font-family:'Newsreader',serif;font-size:28px;line-height:1.14;color:#241F30;margin-bottom:14px;font-weight:500;}
+  .catch-back p{font-family:'Newsreader',serif;font-size:15px;line-height:1.7;color:#3B3448;margin-bottom:12px;}
+  .catch-scrim{position:absolute;inset:0;z-index:5;background:linear-gradient(180deg,rgba(28,24,42,.12) 0%,rgba(28,24,42,.30) 42%,rgba(20,18,32,.52) 100%);}
+  .sheet{position:absolute;left:0;right:0;bottom:0;top:238px;border-radius:34px 34px 0 0;z-index:18;
+    padding:11px 22px 20px;display:flex;flex-direction:column;
+    background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(252,248,255,.93));
+    backdrop-filter:blur(30px) saturate(160%);
+    box-shadow:0 -26px 54px rgba(30,22,50,.28),0 1px 0 rgba(255,255,255,.9) inset;}
+  .handle{width:38px;height:4px;border-radius:4px;background:rgba(90,76,130,.22);margin:0 auto 12px;}
+  .hairline{height:2px;border-radius:2px;background:var(--energy);margin:0 56px 14px;opacity:.9;}
+  .c-head{display:flex;align-items:center;gap:12px;margin-bottom:7px;}
+  .c-badge{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;flex:0 0 44px;
+    background:var(--energy-soft);box-shadow:0 0 0 1px rgba(255,255,255,.8) inset,0 8px 16px -10px rgba(120,90,200,.6);}
+  .c-badge .material-symbols-rounded{font-size:22px;font-variation-settings:'FILL' 1,'wght' 400;
+    background:var(--energy);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .c-head h3{font-size:22px;font-weight:600;letter-spacing:-.025em;color:#1D1928;}
+  .c-head .sub{font-size:11px;color:#756E86;margin-top:3px;font-weight:400;}
+  .c-note{font-size:10.5px;color:#8A8398;margin:6px 0 14px 2px;display:flex;align-items:center;gap:6px;}
+  .c-note .material-symbols-rounded{font-size:13px;color:#9A8FB4;}
+  .beats{display:flex;flex-direction:column;gap:9px;}
+  .beat{display:flex;gap:11px;padding:11px 12px;border-radius:16px;background:rgba(255,255,255,.58);
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(255,255,255,.5);}
+  .beat .n{width:22px;height:22px;flex:0 0 22px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:650;color:#2A2440;
+    background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(226,216,255,.92));box-shadow:0 0 0 1px rgba(255,255,255,.9) inset;}
+  .beat p{font-size:12.5px;line-height:1.46;color:#3A3448;font-weight:400;}
+  .beat p b{font-weight:600;color:#1F1B2B;}
+  .c-actions{margin-top:auto;display:flex;flex-direction:column;gap:8px;}
+  .btn-primary{height:52px;border-radius:26px;background:var(--energy);color:#16132A;
+    display:flex;align-items:center;justify-content:center;gap:8px;font-size:14px;font-weight:600;letter-spacing:-.01em;
+    box-shadow:0 14px 26px -12px rgba(120,90,220,.75),0 1px 0 rgba(255,255,255,.5) inset;}
+  .btn-primary .material-symbols-rounded{font-size:18px;font-variation-settings:'wght' 500;}
+  .btn-ghost{height:46px;border-radius:23px;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:12.5px;font-weight:500;color:#3F394F;background:rgba(255,255,255,.5);
+    box-shadow:0 1px 0 rgba(255,255,255,.9) inset,0 0 0 1px rgba(255,255,255,.6);}
+  .btn-ghost .material-symbols-rounded{font-size:18px;color:#7A6E92;}
+  .privacy{font-size:9.5px;color:#8B8499;text-align:center;margin-top:7px;}
+
+  /* ================= 4. GOALS ================= */
+  .g-head{position:absolute;top:50px;left:24px;right:24px;z-index:12;display:flex;justify-content:space-between;align-items:flex-start;}
+  .g-head h2{font-size:29px;font-weight:600;letter-spacing:-.032em;color:#1A1924;}
+  .g-head .sub{font-size:11.5px;color:#6B6579;margin-top:4px;}
+  .g-ring-wrap{position:absolute;top:104px;left:0;right:0;display:grid;place-items:center;z-index:12;}
+  .g-ring{width:196px;height:196px;border-radius:50%;position:relative;display:grid;place-items:center;
+    background:conic-gradient(from -90deg,#5B7CFA 0%,#9D8BFF 30%,#FF8FC7 64%,#FFB27A 88%,#5B7CFA 100%);
+    box-shadow:0 24px 46px -20px rgba(120,90,200,.6),0 0 0 1px rgba(255,255,255,.45) inset;}
+  .g-ring::before{content:'';position:absolute;inset:9px;border-radius:50%;
+    background:linear-gradient(165deg,rgba(255,255,255,.94),rgba(245,241,255,.86));
+    backdrop-filter:blur(20px);box-shadow:0 1px 0 rgba(255,255,255,.9) inset;}
+  .g-ring .in{position:relative;text-align:center;}
+  .g-ring .in b{font-size:34px;font-weight:650;letter-spacing:-.04em;color:#1A1724;line-height:1;}
+  .g-ring .in b span{font-size:15px;font-weight:500;color:#6C6580;letter-spacing:0;}
+  .g-ring .in em{display:block;font-style:normal;font-size:10px;color:#7B748C;margin-top:5px;font-weight:500;letter-spacing:.02em;}
+  .g-streak{margin-top:14px;display:flex;align-items:center;gap:7px;font-size:12px;color:#4C4660;font-weight:500;}
+  .g-streak .material-symbols-rounded{font-size:18px;font-variation-settings:'FILL' 1;
+    background:linear-gradient(140deg,#FF8F5B,#FFB27A);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .g-streak b{font-weight:650;color:#221E30;}
+
+  .week{position:absolute;top:376px;left:20px;right:20px;z-index:12;border-radius:24px;padding:15px 12px 13px;}
+  .week .w-title{font-size:10px;letter-spacing:.13em;text-transform:uppercase;color:#7A7389;font-weight:550;margin:0 6px 10px;}
+  .days{display:flex;justify-content:space-between;}
+  .day{width:38px;display:flex;flex-direction:column;align-items:center;gap:6px;}
+  .day .lbl{font-size:8.5px;color:#8A8399;font-weight:500;letter-spacing:.04em;}
+  .day .dot{width:32px;height:32px;border-radius:12px;display:grid;place-items:center;font-size:9.5px;font-weight:550;color:#5A5470;
+    background:rgba(255,255,255,.52);box-shadow:0 1px 0 rgba(255,255,255,.85) inset,0 0 0 1px rgba(255,255,255,.45);}
+  .day .dot.filled{color:#241F38;background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(228,218,255,.9));}
+  .day .dot.goal{background:var(--energy);color:#17142A;font-weight:650;box-shadow:0 10px 18px -10px rgba(120,90,220,.8),0 1px 0 rgba(255,255,255,.5) inset;}
+  .day .dot.empty{color:#A7A1B4;background:rgba(255,255,255,.3);}
+  .day.today .lbl{color:#2C2640;font-weight:650;}
+  .w-foot{display:flex;align-items:center;justify-content:space-between;margin:12px 6px 0;padding-top:11px;
+    border-top:1px solid rgba(90,76,130,.10);font-size:10px;color:#7A7389;font-weight:400;}
+  .w-foot b{color:#332E44;font-weight:600;}
+
+  .g-tip{position:absolute;left:20px;right:20px;top:556px;z-index:12;border-radius:20px;padding:13px;display:flex;gap:11px;align-items:center;}
+  .g-tip .material-symbols-rounded{font-size:19px;flex:0 0 19px;
+    background:var(--energy);-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .g-tip .tx{flex:1;font-size:11.5px;line-height:1.4;color:#4A4459;font-weight:400;}
+  .g-tip .tx b{font-weight:600;color:#211D2E;}
+  .g-tip .go{font-size:10.5px;font-weight:600;color:#2C2446;padding:7px 11px;border-radius:14px;background:rgba(255,255,255,.7);
+    box-shadow:0 0 0 1px rgba(255,255,255,.8),0 1px 0 #fff inset;}
+
+  /* ---------------- system strip ---------------- */
+  .system{max-width:1548px;margin:42px auto 0;border-radius:26px;padding:26px 32px 42px;
+    background:rgba(255,255,255,.04);box-shadow:0 0 0 1px rgba(255,255,255,.07) inset;
+    display:grid;grid-template-columns:1.05fr 1.15fr 1.2fr;gap:38px;align-items:center;}
+  .sys-title{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8C8894;margin-bottom:13px;font-weight:500;}
+  .swatches{display:flex;gap:9px;}
+  .sw{width:52px;height:52px;border-radius:15px;box-shadow:0 0 0 1px rgba(255,255,255,.12) inset;position:relative;}
+  .sw span{position:absolute;left:-4px;right:-4px;bottom:-17px;text-align:center;font-size:8.5px;color:#8B8793;}
+  .sw.s1{background:linear-gradient(150deg,#CFC0FF,#BBD6FF 55%,#DFF0FF);}
+  .sw.s2{background:linear-gradient(150deg,#2A356E,#5B4C8F 52%,#B4603F);}
+  .sw.s3{background:linear-gradient(150deg,#FFC9B4,#E3C7FF 50%,#BFD6FF);}
+  .sw.s4{background:var(--energy);width:80px;}
+  .rules{display:flex;flex-direction:column;gap:9px;}
+  .rule{display:flex;gap:9px;align-items:flex-start;font-size:12px;line-height:1.42;color:#B7B2BE;font-weight:350;}
+  .rule b{color:#EDEAE2;font-weight:550;}
+  .rule .dot{width:5px;height:5px;border-radius:50%;background:var(--energy);margin-top:6px;flex:0 0 5px;}
+  .type-demo{display:flex;flex-direction:column;gap:10px;}
+  .type-row{display:flex;align-items:baseline;gap:12px;}
+  .type-row .aa{font-size:27px;font-weight:600;letter-spacing:-.03em;color:#F2EFE8;line-height:1;}
+  .type-row .aa.serif{font-family:'Newsreader',serif;font-weight:500;font-size:28px;color:#D9D2C2;}
+  .type-row .meta{font-size:10.5px;color:#8B8793;line-height:1.34;border-left:1px solid rgba(255,255,255,.1);padding-left:12px;}
+  .type-row .meta b{display:block;color:#DAD5CB;font-weight:550;font-size:11.5px;margin-bottom:2px;}
+  .type-note{font-size:10.5px;color:#8B8793;margin-top:12px;line-height:1.45;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <div class="eyebrow">app de referência × Google AI era · protótipo 2 — sinergia</div>
+    <h1>Uma só superfície.<br/>O livro e a IA dividem <span class="grad">o mesmo material</span>.</h1>
+    <p class="lede">A aurora atravessa estante, página e meta. O vidro organiza sem esconder. A energia não é um selo de IA colado por cima: é a própria luz da tela, e o texto continua legível por cima dela.</p>
+  </div>
+  <div class="thesis">
+    <p><strong>Mudança de tese.</strong> Antes: base calma + energia pontual. Agora: um fundo vivo e contínuo, com o conteúdo flutuando em vidro.</p>
+    <p class="small">A estante deixa de ser objeto físico e vira trilho deslizável. A leitura escura ganha halo de energia nas bordas, nunca atrás da frase.</p>
+  </div>
+</header>
+
+<section class="phones">
+
+  <!-- ===== 1. LIBRARY ===== -->
+  <div class="device">
+    <div class="phone au-lib">
+      <div class="aurora">
+        <i style="--c:#CFC0FF;left:-90px;top:-20px;width:340px;height:340px"></i>
+        <i style="--c:#A9CBFF;left:150px;top:120px;width:300px;height:300px;opacity:.75"></i>
+        <i style="--c:#FFC9DE;left:-40px;top:430px;width:320px;height:320px;opacity:.8"></i>
+        <i style="--c:#FFDCC0;left:190px;top:560px;width:280px;height:280px;opacity:.7"></i>
+      </div>
+      <div class="grain"></div>
+      <div class="cam"></div>
+      <div class="status on-light">
+        <span>21:14</span>
+        <span class="icons">
+          <span class="material-symbols-rounded">signal_cellular_alt</span>
+          <span class="material-symbols-rounded">wifi</span>
+          <span class="material-symbols-rounded">battery_full</span>
+        </span>
+      </div>
+
+      <div class="lib-head">
+        <div>
+          <div class="lib-title">Sua estante</div>
+          <div class="lib-sub">6 livros · 3 em andamento</div>
+        </div>
+        <div class="head-actions">
+          <div class="icon-btn glass" style="border-radius:50%"><span class="material-symbols-rounded">search</span></div>
+          <div class="goal"><div class="goal-inner"><b>18/20</b><span>MIN HOJE</span></div></div>
+        </div>
+      </div>
+
+      <div class="chips">
+        <div class="chip active">Todos</div>
+        <div class="chip">Lendo</div>
+        <div class="chip">Terminados</div>
+        <div class="chip">Quotes</div>
+      </div>
+
+      <div class="section" style="top:190px">
+        <div class="sec-head">
+          <div><h3>Continuar lendo</h3></div>
+          <div class="arrows">
+            <div class="arrow dim"><span class="material-symbols-rounded">chevron_left</span></div>
+            <div class="arrow"><span class="material-symbols-rounded">chevron_right</span></div>
+          </div>
+        </div>
+        <div class="slide">
+          <div class="cont-card glass">
+            <div class="mini-cover" style="--c1:#123A3C;--c2:#2C6A62"><span>A Sombra do Vento</span></div>
+            <div class="cc-meta">
+              <b>A Sombra do Vento</b>
+              <div class="au">Carlos Ruiz Zafón</div>
+              <div class="bar"><i style="width:62%"></i></div>
+              <span class="pct">62% · Capítulo VII · 12 min restantes</span>
+            </div>
+          </div>
+          <div class="cont-card glass peek">
+            <div class="mini-cover" style="--c1:#5C1F2A;--c2:#8A3345"><span>Cem Anos de Solidão</span></div>
+            <div class="cc-meta"><b>Cem Anos de Solidão</b><div class="au">Gabriel García Márquez</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="shelf-rail">
+        <div class="sec-head">
+          <div><h3>Na estante</h3><span class="meta">deslize</span></div>
+          <div class="arrows">
+            <div class="arrow"><span class="material-symbols-rounded">chevron_left</span></div>
+            <div class="arrow"><span class="material-symbols-rounded">chevron_right</span></div>
+          </div>
+        </div>
+        <div class="covers">
+          <div class="cov" style="--c1:#6E1F1C;--c2:#A63A30"><div class="pg">62%</div><b>O Nome do Vento</b></div>
+          <div class="cov" style="--c1:#2B2A28;--c2:#4A4844"><div class="pg">12%</div><b>Édipo Rei</b></div>
+          <div class="cov done" style="--c1:#B98A22;--c2:#E0B24A"><div class="pg">✓</div><b>A Hora da Estrela</b></div>
+          <div class="cov" style="--c1:#1E4A3C;--c2:#2F6E59"><div class="pg">34%</div><b>Dom Casmurro</b></div>
+          <div class="cov peek" style="--c1:#22375E;--c2:#3A5B8C"></div>
+        </div>
+        <div class="rail-line"></div>
+        <div class="dots"><i class="on"></i><i></i><i></i></div>
+      </div>
+
+      <div class="navbar glass">
+        <div class="nav-item active">
+          <div class="iw"><span class="material-symbols-rounded">auto_stories</span></div>
+          <span>Estante</span>
+        </div>
+        <div class="nav-item"><span class="material-symbols-rounded">format_quote</span><span>Quotes</span></div>
+        <div class="nav-item"><span class="material-symbols-rounded">local_fire_department</span><span>Metas</span></div>
+        <div class="nav-item"><span class="material-symbols-rounded">tune</span><span>Ajustes</span></div>
+      </div>
+    </div>
+    <div class="caption"><b>01 · Estante</b><span>Trilho deslizável com setas e próxima capa espiando. A capa continua sendo o objeto.</span></div>
+  </div>
+
+  <!-- ===== 2. READER ===== -->
+  <div class="device">
+    <div class="phone au-read">
+      <div class="aurora">
+        <i style="--c:#3B4FA8;left:-110px;top:-60px;width:380px;height:380px;opacity:.55"></i>
+        <i style="--c:#8A4E8F;left:170px;top:60px;width:330px;height:330px;opacity:.42"></i>
+        <i style="--c:#C0673C;left:-60px;top:520px;width:360px;height:360px;opacity:.34"></i>
+        <i style="--c:#2E6BB0;left:150px;top:620px;width:300px;height:300px;opacity:.32"></i>
+      </div>
+      <div class="reader-glow"></div>
+      <div class="grain"></div>
+      <div class="cam"></div>
+      <div class="status on-dark">
+        <span>21:26</span>
+        <span class="icons">
+          <span class="material-symbols-rounded">signal_cellular_alt</span>
+          <span class="material-symbols-rounded">wifi</span>
+          <span class="material-symbols-rounded">battery_full</span>
+        </span>
+      </div>
+
+      <div class="reader-edge"></div>
+      <div class="r-top">
+        <span class="material-symbols-rounded">arrow_back</span>
+        <span class="chapter">Capítulo VII</span>
+        <span class="material-symbols-rounded">bookmark_border</span>
+      </div>
+
+      <div class="r-page">
+        <div class="kick">A sombra do vento</div>
+        <h2>O cemitério dos livros esquecidos</h2>
+        <p><span class="first">A</span>quela manhã, Daniel atravessou a praça sem pressa, como quem já não espera nada do dia. As bancas de flores abriam uma a uma, e o cheiro de papel molhado vinha da livraria da esquina.</p>
+        <p>Havia um livro sobre o balcão, aberto na página em que o pai costumava parar. Ele reconheceu a letra na margem, pequena e inclinada.</p>
+        <p class="dim">Foi então que a campainha tocou. Não a da porta — a da estação, distante, anunciando o trem que não passava havia trinta anos.</p>
+      </div>
+
+      <div class="ai-card">
+        <div class="ai-inner">
+          <div class="ai-mark"><span class="material-symbols-rounded">auto_awesome</span></div>
+          <div class="ai-body">
+            <div class="t">AI Insights</div>
+            <div class="d">O pai ausente volta como <b>objeto, não lembrança</b>: um livro anotado, uma estação muda. Tema do capítulo: herança.</div>
+          </div>
+          <div class="ai-more"><span class="material-symbols-rounded">more_horiz</span></div>
+        </div>
+      </div>
+
+      <div class="rtools glass-dark">
+        <div class="rtool primary">
+          <span class="material-symbols-rounded">headphones</span>
+          <span class="tl">Ouvir</span>
+        </div>
+        <div class="rtool">
+          <span class="material-symbols-rounded">format_quote</span>
+          <span class="tl">Trecho</span>
+        </div>
+        <div class="rtool">
+          <span class="material-symbols-rounded">text_fields</span>
+          <span class="tl">Aa</span>
+        </div>
+        <div class="rtool">
+          <span class="material-symbols-rounded">keyboard_arrow_down</span>
+          <span class="tl">Estante</span>
+        </div>
+      </div>
+      <div class="rprogress"><i></i></div>
+    </div>
+    <div class="caption"><b>02 · Leitura</b><span>Página escura com halo de energia nas bordas. O insight flutua em vidro; a frase nunca é tingida.</span></div>
+  </div>
+
+  <!-- ===== 3. CATCH ME UP ===== -->
+  <div class="device">
+    <div class="phone au-catch">
+      <div class="aurora">
+        <i style="--c:#FFC9B4;left:-80px;top:-40px;width:340px;height:340px"></i>
+        <i style="--c:#D6C4FF;left:160px;top:90px;width:300px;height:300px"></i>
+        <i style="--c:#A9D7FF;left:-30px;top:420px;width:300px;height:300px;opacity:.8"></i>
+        <i style="--c:#FFD4E8;left:180px;top:540px;width:280px;height:280px;opacity:.75"></i>
+      </div>
+      <div class="grain"></div>
+      <div class="cam"></div>
+      <div class="status on-light" style="z-index:26">
+        <span>21:31</span>
+        <span class="icons">
+          <span class="material-symbols-rounded">signal_cellular_alt</span>
+          <span class="material-symbols-rounded">wifi</span>
+          <span class="material-symbols-rounded">battery_full</span>
+        </span>
+      </div>
+
+      <div class="catch-back">
+        <div class="kick" style="font-size:9.5px;letter-spacing:.2em;text-transform:uppercase;color:#7C7490;font-weight:550">A sombra do vento</div>
+        <h2>O cemitério dos livros esquecidos</h2>
+        <p>Aquela manhã, Daniel atravessou a praça sem pressa, como quem já não espera nada do dia. As bancas de flores abriam uma a uma, e o cheiro de papel molhado vinha da livraria da esquina.</p>
+        <p>Havia um livro sobre o balcão, aberto na página em que o pai costumava parar.</p>
+      </div>
+      <div class="catch-scrim"></div>
+
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="hairline"></div>
+        <div class="c-head">
+          <div class="c-badge"><span class="material-symbols-rounded">auto_awesome</span></div>
+          <div>
+            <h3>Catch me up</h3>
+            <div class="sub">Até a sua página · sem spoilers</div>
+          </div>
+        </div>
+        <div class="c-note">
+          <span class="material-symbols-rounded">lock</span>
+          Gerado no aparelho. Nada sai daqui.
+        </div>
+
+        <div class="beats">
+          <div class="beat"><div class="n">1</div><p><b>Daniel</b> volta à cidade natal e encontra um livro anotado pelo pai na livraria da praça.</p></div>
+          <div class="beat"><div class="n">2</div><p>A letra na margem reacende a suspeita de que o desaparecimento nunca foi resolvido.</p></div>
+          <div class="beat"><div class="n">3</div><p>A campainha da estação — silenciosa há trinta anos — toca pela primeira vez.</p></div>
+        </div>
+
+        <div class="c-actions">
+          <div class="btn-primary">Continuar leitura <span class="material-symbols-rounded">arrow_forward</span></div>
+          <div class="btn-ghost"><span class="material-symbols-rounded">headphones</span> Ouvir resumo · 40 s</div>
+          <div class="privacy">Recap da IA local · modelo já baixado</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption"><b>03 · Catch me up</b><span>Vidro sobre a página desfocada: a IA se apoia no livro em vez de substituí-lo.</span></div>
+  </div>
+
+  <!-- ===== 4. GOALS ===== -->
+  <div class="device">
+    <div class="phone au-goal">
+      <div class="aurora">
+        <i style="--c:#B9D7FF;left:-90px;top:-30px;width:340px;height:340px"></i>
+        <i style="--c:#FFD3E2;left:160px;top:120px;width:310px;height:310px;opacity:.85"></i>
+        <i style="--c:#FFE7C2;left:-50px;top:470px;width:300px;height:300px;opacity:.8"></i>
+        <i style="--c:#CFC0FF;left:170px;top:590px;width:290px;height:290px;opacity:.7"></i>
+      </div>
+      <div class="grain"></div>
+      <div class="cam"></div>
+      <div class="status on-light">
+        <span>21:38</span>
+        <span class="icons">
+          <span class="material-symbols-rounded">signal_cellular_alt</span>
+          <span class="material-symbols-rounded">wifi</span>
+          <span class="material-symbols-rounded">battery_full</span>
+        </span>
+      </div>
+
+      <div class="g-head">
+        <div>
+          <h2>Metas</h2>
+          <div class="sub">Semana de 1 a 7 de dezembro</div>
+        </div>
+        <div class="icon-btn glass" style="border-radius:50%"><span class="material-symbols-rounded">more_horiz</span></div>
+      </div>
+
+      <div class="g-ring-wrap">
+        <div class="g-ring">
+          <div class="in"><b>18<span>/20</span></b><em>MINUTOS HOJE</em></div>
+        </div>
+        <div class="g-streak">
+          <span class="material-symbols-rounded">local_fire_department</span>
+          <b>12 dias</b> seguidos
+        </div>
+      </div>
+
+      <div class="week glass">
+        <div class="w-title">Esta semana</div>
+        <div class="days">
+          <div class="day"><span class="dot filled">24</span><span class="lbl">S</span></div>
+          <div class="day"><span class="dot filled">31</span><span class="lbl">T</span></div>
+          <div class="day"><span class="dot filled">18</span><span class="lbl">Q</span></div>
+          <div class="day"><span class="dot filled">26</span><span class="lbl">Q</span></div>
+          <div class="day"><span class="dot filled">22</span><span class="lbl">S</span></div>
+          <div class="day"><span class="dot goal">18</span><span class="lbl">S</span></div>
+          <div class="day today"><span class="dot empty">—</span><span class="lbl">D</span></div>
+        </div>
+        <div class="w-foot">
+          <span>Média <b>22 min</b> por dia</span>
+          <span>Melhor dia <b>31 min</b></span>
+        </div>
+      </div>
+
+      <div class="g-tip glass">
+        <span class="material-symbols-rounded">auto_awesome</span>
+        <div class="tx"><b>Faltam 2 minutos.</b> O capítulo VII termina em ~4 min.</div>
+        <div class="go">Abrir</div>
+      </div>
+
+      <div class="navbar glass">
+        <div class="nav-item"><span class="material-symbols-rounded">auto_stories</span><span>Estante</span></div>
+        <div class="nav-item"><span class="material-symbols-rounded">format_quote</span><span>Quotes</span></div>
+        <div class="nav-item active">
+          <div class="iw"><span class="material-symbols-rounded">local_fire_department</span></div>
+          <span>Metas</span>
+        </div>
+        <div class="nav-item"><span class="material-symbols-rounded">tune</span><span>Ajustes</span></div>
+      </div>
+    </div>
+    <div class="caption"><b>04 · Metas</b><span>O anel e o dia atual usam o mesmo gradiente: o hábito é o momento de energia.</span></div>
+  </div>
+
+</section>
+
+<section class="system">
+  <div>
+    <div class="sys-title">Aurora por contexto</div>
+    <div class="swatches">
+      <div class="sw s1"><span>Estante</span></div>
+      <div class="sw s2"><span>Leitura</span></div>
+      <div class="sw s3"><span>Recap</span></div>
+      <div class="sw s4"><span>Energia</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="sys-title">Regras</div>
+    <div class="rules">
+      <div class="rule"><span class="dot"></span><div><b>Um fundo vivo, não decorado.</b> Auroras grandes e desfocadas; nada de gradiente em texto pequeno.</div></div>
+      <div class="rule"><span class="dot"></span><div><b>Vidro organiza.</b> Toda camada de conteúdo é translúcida, com blur e borda de 1px.</div></div>
+      <div class="rule"><span class="dot"></span><div><b>Escuro também tem luz.</b> No reader, a energia fica nas bordas e no card de IA — nunca atrás da frase.</div></div>
+    </div>
+  </div>
+  <div>
+    <div class="sys-title">Tipografia</div>
+    <div class="type-demo">
+      <div class="type-row">
+        <div class="aa">Aa</div>
+        <div class="meta"><b>Google Sans Flex</b>Interface · 6 eixos variáveis</div>
+      </div>
+      <div class="type-row">
+        <div class="aa serif">Aa</div>
+        <div class="meta"><b>Newsreader</b>Corpo do livro · leitura literária</div>
+      </div>
+    </div>
+    <div class="type-note">Serif no texto, sans no sistema: o vidro pode ser moderno, a página continua um livro.</div>
+  </div>
+</section>
+
+</body>
+</html>

@@ -1,0 +1,59 @@
+# Changelog
+
+Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
+
+## [0.1.0] — 2026-12-08
+
+Primeira versão Android nativa (Kotlin + Jetpack Compose). Substitui o plano anterior de Flutter/iOS.
+
+### Adicionado
+
+- **Projeto Android** com AGP 9.0.1, Kotlin 2.3.20, Compose BOM 2026.03.01, minSdk 26, target/compileSdk 36.
+- **Temas**: Prisma, Aurora, Afterglow, OLED, Pergaminho e Revista, com tokens de cor, gradientes, sombras e raios portados do Estante.
+- **Identidade Google AI Era**: aurora em camadas, anel cônico, hue-shift, springs, sweep na virada de página, Google Sans Flex.
+- **Estante**: leque de capas, Continuar, ticker, anel de meta, streak e prateleira 3D de lombadas com espessura por páginas.
+- **Importação de EPUB** via SAF e 5 livros-semente de domínio público.
+- **Parser EPUB 2/3**: `container.xml` → OPF, manifesto, spine, TOC (nav EPUB3 e NCX), capa, metadados e HTML→blocos.
+- **Detecção de DRM**: classifica LCP e Adobe ADEPT a partir de `META-INF/encryption.xml`, com mensagens claras.
+- **Leitor paginado por linha**, com capítulo em página nova, controle de viúvas e títulos órfãos, progresso por capítulo+offset.
+- **7 estilos de leitura**, **5 fontes**, **3 espaçamentos** e tamanho de **85–200%**.
+- **Índice de capítulos**, **marcadores** e **trechos** com compartilhar/copiar.
+- **Busca no Project Gutenberg** (Gutendex) com download e importação.
+- **Ritmo**: segundos por dia, meta 5–120 min, streak, barras da semana e heatmap de 30 dias.
+- **5 idiomas**: en, pt-BR, pt-PT, es, fr.
+- **Ajustes** em tela única com seções Aparência, Leitura, Hábito, Idioma, Armazenamento e Sobre.
+- **Privacidade**: `allowBackup=false`, estado local, sem conta/nuvem/ads.
+- Documentação de engenharia reversa (`docs/reader-engine-spec.md`), UI (`docs/estante-ui-spec.md`) e design (`docs/2026-12-08-design.md`).
+
+### Corrigido
+
+- **Paginação com vãos de até 30%**: o Estante movia o parágrafo inteiro para a página seguinte. Agora as páginas são preenchidas linha a linha.
+- **Ajustes confusos**: substituídos por uma tela com seções claras e controles diretos.
+- **Navegação por capítulo**: ao voltar, abre a última página do capítulo anterior; ao avançar, a primeira do próximo.
+- **Contraste do leitor**: cores dos controles derivadas do estilo ativo, não do tema do app.
+
+### Alterado
+
+- Escopo **Android-only** (iOS removido).
+- Read aloud e recap por IA movidos para o roadmap.
+- Stack trocada de Flutter para **Kotlin + Compose** a pedido do usuário.
+
+### Conhecido
+
+- LCP ainda não decifra; exige módulo Readium LCP e licença real.
+- ADEPT/Kindle não suportados por ausência de API pública (sem quebra de DRM).
+- Sem modo rolagem contínua, PDF ou seleção livre de texto.
+- Metadados automáticos (Open Library/Google Books) ainda não integrados.
+- APK de debug; assinatura de release pendente.
+- Não testado em aparelho físico no ambiente de build.
+
+## [Não lançado]
+
+### Planejado
+
+- Integração Readium LCP com arquivo de teste.
+- Metadados automáticos com confirmação de match.
+- Read aloud com destaque de frase (TTS da plataforma).
+- Recap on-device (ML Kit GenAI) com fallback.
+- Modo rolagem contínua e seleção de texto.
+- Assinatura de release, testes instrumentados e CI.

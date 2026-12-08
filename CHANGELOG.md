@@ -2,6 +2,24 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.2] — 2026-12-08
+
+### Adicionado
+
+- **Tela cheia imersiva**: barras do sistema ocultas, com revelação por swipe.
+- **Rolagem vertical com snap** no modo Rolagem (página inteira por gesto, estilo feed).
+- **Energia AI Era no leitor**: gradientes de canto do tema da app, como no protótipo.
+- **Energia global mais forte**: blobs com a cor e a opacidade do tema, deslocamento e anel cônico.
+- **Animações**: _wobble_ do leque da Home, _flicker_ do fogo (topo, widget de minutos e Sequência) e halo do leque.
+- **Temas especiais**: Pergaminho com grão de papel; Revista com sombras duras, cantos retos e ticker/fogo mais rápidos.
+- Capturas de Ritmo, Aurora, Pergaminho e Revista no README.
+
+### Corrigido
+
+- Home: contagem `+N` correta, anel `18/20`, fogo no widget de minutos e capas sem autor duplicado.
+- Ritmo: barras sem trilho, rótulos separados, estatísticas com fogo e legenda, heatmap quadrado e trecho da semana com compartilhar.
+- Codificação do subtítulo e strings do Home.
+
 ## [0.1.1] — 2026-12-08
 
 ### Corrigido

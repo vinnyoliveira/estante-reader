@@ -20,7 +20,9 @@ import app.estante.reader.model.Habit
 import app.estante.reader.model.Quote
 import app.estante.reader.model.Settings
 import app.estante.reader.ui.components.EnergyBackground
+import app.estante.reader.ui.components.GrainOverlay
 import app.estante.reader.ui.screens.HomeScreen
+import app.estante.reader.ui.screens.RhythmScreen
 import app.estante.reader.ui.screens.SettingsScreen
 import app.estante.reader.ui.theme.EstanteTheme
 import app.estante.reader.ui.theme.LocalTints
@@ -93,6 +95,9 @@ private fun PreviewFrame(theme: String, content: @Composable () -> Unit) {
             val t = LocalTints.current
             Box(Modifier.fillMaxSize().background(t.bg)) {
                 EnergyBackground()
+                if (t.grain) {
+                    GrainOverlay(strength = .55f)
+                }
                 content()
             }
         }
@@ -150,5 +155,45 @@ private fun SettingsAfterglowPreview() {
             onUpdateSettings = {},
             onImport = {},
         )
+    }
+}
+
+@Preview(name = "Ritmo · Prisma", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun RhythmPrismaPreview() {
+    PreviewFrame("prisma") {
+        RhythmScreen(sampleData("prisma"), streak = 12)
+    }
+}
+
+@Preview(name = "Ritmo · Afterglow", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun RhythmAfterglowPreview() {
+    PreviewFrame("afterglow") {
+        RhythmScreen(sampleData("afterglow"), streak = 4)
+    }
+}
+
+@Preview(name = "Home · Aurora", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomeAuroraPreview() {
+    PreviewFrame("aurora") {
+        HomeScreen(sampleData("aurora"), 720, 7, {}, {}, {})
+    }
+}
+
+@Preview(name = "Home · Pergaminho", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomePergaminhoPreview() {
+    PreviewFrame("pergaminho") {
+        HomeScreen(sampleData("pergaminho"), 600, 3, {}, {}, {})
+    }
+}
+
+@Preview(name = "Home · Revista", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomeRevistaPreview() {
+    PreviewFrame("revista") {
+        HomeScreen(sampleData("revista"), 900, 9, {}, {}, {})
     }
 }

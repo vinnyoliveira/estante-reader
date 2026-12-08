@@ -55,6 +55,7 @@ import app.estante.reader.model.AppData
 import app.estante.reader.model.Quote
 import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.EmptyNote
+import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GlassCard
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
@@ -99,7 +100,7 @@ fun QuotesScreen(data: AppData, vm: AppViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    Icon(Icons.Rounded.LocalFireDepartment, null, tint = Color(0xFFFF8C28), modifier = Modifier.size(19.dp))
+                    FlickerFire(modifier = Modifier.size(19.dp))
                     Column {
                         Text("$streak ${s.t("dias")}", color = t.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
                         Text(s.t("seguidos").uppercase(), color = t.ink3, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)

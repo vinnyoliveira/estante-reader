@@ -1,5 +1,10 @@
 package app.estante.reader.ui.screens
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -66,7 +71,9 @@ import app.estante.reader.model.Book
 import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.BookCover
 import app.estante.reader.ui.components.EmptyNote
+import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GlassCard
+import app.estante.reader.ui.components.estanteCardShadow
 import app.estante.reader.ui.components.MarqueeTicker
 import app.estante.reader.ui.components.ProgressRing
 import app.estante.reader.ui.components.pressable
@@ -126,7 +133,7 @@ fun HomeScreen(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Icon(Icons.Rounded.LocalFireDepartment, null, tint = Color(0xFFFF8C28), modifier = Modifier.size(19.dp))
+                        FlickerFire(modifier = Modifier.size(19.dp))
                         Column {
                             Text("$streak ${s.t("dias")}", color = t.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
                             Text(s.t("seguidos").uppercase(), color = t.ink3, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
@@ -199,6 +206,13 @@ fun HomeScreen(
                                 color = t.ink3,
                                 fontSize = 11.sp,
                             )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        ) {
+                            FlickerFire(modifier = Modifier.size(20.dp))
+                            Text("$streak", color = t.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -294,29 +308,44 @@ fun HomeScreen(
 @Composable
 private fun Fan(books: List<Book>, data: AppData, onOpen: (Book) -> Unit) {
     val t = LocalTints.current
-    Box(Modifier.fillMaxWidth().height(184.dp)) {
+    Box(Modifier.fillMaxWidth().height(216.dp)) {
+        Box(
+            Modifier
+                .offset(x = 10.dp, y = 10.dp)
+                .fillMaxWidth()
+                .padding(end = 10.dp)
+                .height(200.dp)
+                .clip(
+                    RoundedCornerShape(
+                        topStart = 120.dp,
+                        topEnd = 120.dp,
+                        bottomStart = 60.dp,
+                        bottomEnd = 60.dp,
+                    ),
+                )
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            t.b1.copy(alpha = .24f),
+                            t.b2.copy(alpha = .24f),
+                            t.b3.copy(alpha = .20f),
+                        ),
+                    ),
+                ),
+        )
         if (books.isNotEmpty()) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 4.dp, y = 10.dp).graphicsLayer { rotationZ = -8f }.pressable { onOpen(books[0]) }) {
-                BookCover(books[0], width = 98.dp, height = 146.dp, progress = data.fractionOf(books[0].id), titleSp = 9f)
-            }
+            WobbleCover(books[0], data, -8f, 0, 12.dp, 26.dp, 98.dp, 146.dp, onOpen)
         }
         if (books.size > 1) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 80.dp, y = 0.dp).graphicsLayer { rotationZ = 3f }) {
-                Box(Modifier.pressable { onOpen(books[1]) }) {
-                    BookCover(books[1], width = 106.dp, height = 156.dp, progress = data.fractionOf(books[1].id), titleSp = 9f)
-                }
-            }
+            WobbleCover(books[1], data, 3f, 600, 104.dp, 8.dp, 106.dp, 156.dp, onOpen)
         }
         if (books.size > 2) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 168.dp, y = 14.dp).graphicsLayer { rotationZ = -3f }.pressable { onOpen(books[2]) }) {
-                BookCover(books[2], width = 88.dp, height = 136.dp, progress = data.fractionOf(books[2].id), titleSp = 9f)
-            }
+            WobbleCover(books[2], data, -3f, 1200, 208.dp, 32.dp, 88.dp, 136.dp, onOpen)
         }
         Box(
             Modifier
-                .align(Alignment.CenterStart)
-                .offset(x = 246.dp, y = 96.dp)
-                .size(46.dp)
+                .offset(x = 250.dp, y = 146.dp)
+                .size(50.dp)
                 .clip(CircleShape)
                 .background(t.card)
                 .border(1.dp, t.glassLine, CircleShape),
@@ -333,14 +362,58 @@ private fun Fan(books: List<Book>, data: AppData, onOpen: (Book) -> Unit) {
 }
 
 @Composable
+private fun WobbleCover(
+    book: Book,
+    data: AppData,
+    baseRotation: Float,
+    delayMs: Int,
+    x: androidx.compose.ui.unit.Dp,
+    y: androidx.compose.ui.unit.Dp,
+    width: androidx.compose.ui.unit.Dp,
+    height: androidx.compose.ui.unit.Dp,
+    onOpen: (Book) -> Unit,
+) {
+    val infinite = rememberInfiniteTransition(label = "wobble$delayMs")
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(8000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+            initialStartOffset = androidx.compose.animation.core.StartOffset(delayMs),
+        ),
+        label = "wobble",
+    )
+    Box(
+        Modifier
+            .offset(x = x, y = y)
+            .graphicsLayer {
+                rotationZ = baseRotation + 2f * phase
+                translationY = -6.dp.toPx() * phase
+            }
+            .pressable { onOpen(book) },
+    ) {
+        BookCover(
+            book = book,
+            width = width,
+            height = height,
+            progress = data.fractionOf(book.id),
+            titleSp = 9f,
+        )
+    }
+}
+
+@Composable
 private fun ContinueCard(book: Book, fraction: Float, onOpen: (Book) -> Unit) {
     val t = LocalTints.current
     val s = LocalStrings.current
-    val shape = RoundedCornerShape(28.dp)
+    val radius = if (t.hardShadow) 8.dp else 28.dp
+    val shape = RoundedCornerShape(radius)
     Row(
         Modifier
             .fillMaxWidth()
             .height(86.dp)
+            .estanteCardShadow(t, shape, radius, hardOffset = 6.dp)
             .clip(shape)
             .background(Brush.linearGradient(t.pop))
             .pressable { onOpen(book) }

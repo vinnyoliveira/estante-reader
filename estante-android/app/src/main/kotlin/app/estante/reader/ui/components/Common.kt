@@ -6,6 +6,7 @@ import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -31,6 +32,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -42,14 +45,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageShader
+import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -63,12 +71,13 @@ import androidx.compose.ui.unit.sp
 import app.estante.reader.model.Book
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.NewsreaderFamily
+import app.estante.reader.ui.theme.Tints
 import kotlinx.coroutines.delay
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
-fun EnergyBackground(modifier: Modifier = Modifier) {
+fun EnergyBackground(modifier: Modifier = Modifier, dim: Float = 1f) {
     val t = LocalTints.current
     val infinite = rememberInfiniteTransition(label = "energy")
     val drift by infinite.animateFloat(
@@ -91,50 +100,114 @@ fun EnergyBackground(modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val r1 = t.enW.dp.toPx() * (0.58f + drift * 0.05f)
-        val c1 = Offset(w * t.enX, h * t.enY)
+        val blobW = t.enW.dp.toPx()
+        val blobH = t.enH.dp.toPx()
+        val dx = 24.dp.toPx() * drift
+        val dy = -18.dp.toPx() * drift
+        val grow = 1f + 0.12f * drift
+        val ringCenter = Offset(w * t.enX, h * t.enY)
+
+        val r1 = blobW * 0.50f * grow
+        val c1 = Offset(w * t.enX + dx, h * t.enY + dy)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(t.enG1, Color.Transparent),
+                colorStops = arrayOf(
+                    0f to t.enC1.copy(alpha = t.enOpacity * dim),
+                    0.68f to Color.Transparent,
+                ),
                 center = c1,
                 radius = r1,
             ),
             radius = r1,
             center = c1,
         )
-        val r2 = r1 * 0.68f
-        val c2 = Offset(w * 0.24f, h * 1.04f)
+
+        val r2 = blobW * 0.36f * grow
+        val c2 = Offset(w * t.enX + dx, h + blobH * 0.06f + dy)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(t.enG2, Color.Transparent),
+                colorStops = arrayOf(
+                    0f to t.enC2.copy(alpha = t.enOpacity * dim),
+                    0.68f to Color.Transparent,
+                ),
                 center = c2,
                 radius = r2,
             ),
             radius = r2,
             center = c2,
         )
-        // Anel de energia: só nos temas que pedem, como um arco discreto no canto.
+
         if (t.enRing > 0f) {
-            val ringR = minOf(w, h) * 0.34f
-            val ringCenter = Offset(w * 1.04f, h * 0.02f)
-            drawArc(
-                brush = Brush.sweepGradient(
-                    listOf(
-                        Color.Transparent,
-                        t.enC1.copy(alpha = t.enRing * 0.55f),
-                        t.enC2.copy(alpha = t.enRing * 0.55f),
-                        Color.Transparent,
+            val ringRadius = blobW * 0.29f
+            rotate(spin, ringCenter) {
+                drawCircle(
+                    brush = Brush.sweepGradient(
+                        listOf(
+                            Color.Transparent,
+                            t.enC1.copy(alpha = t.enRing * dim),
+                            t.enC2.copy(alpha = t.enRing * dim),
+                            Color.Transparent,
+                        ),
+                        center = ringCenter,
                     ),
-                ),
-                startAngle = 105f + spin,
-                sweepAngle = 110f,
-                useCenter = false,
-                topLeft = Offset(ringCenter.x - ringR, ringCenter.y - ringR),
-                size = Size(ringR * 2f, ringR * 2f),
-                style = Stroke(width = 1.1.dp.toPx()),
-            )
+                    radius = ringRadius,
+                    center = ringCenter,
+                    style = Stroke(width = blobW * 0.02f),
+                )
+            }
         }
     }
+}
+
+@Composable
+fun FlickerFire(modifier: Modifier = Modifier, tint: Color = Color(0xFFFF8C28)) {
+    val t = LocalTints.current
+    val duration = if (t.hardShadow) 1100 else 1800
+    val infinite = rememberInfiniteTransition(label = "fire")
+    val scale by infinite.animateFloat(
+        initialValue = 1f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            keyframes {
+                durationMillis = duration
+                1f at 0
+                1.14f at (duration * .22f).toInt()
+                0.94f at (duration * .44f).toInt()
+                1.09f at (duration * .66f).toInt()
+                0.98f at (duration * .84f).toInt()
+                1f at duration
+            },
+            RepeatMode.Restart,
+        ),
+        label = "fireScale",
+    )
+    val rotation by infinite.animateFloat(
+        initialValue = -3f,
+        targetValue = -3f,
+        animationSpec = infiniteRepeatable(
+            keyframes {
+                durationMillis = duration
+                -3f at 0
+                3f at (duration * .22f).toInt()
+                -4f at (duration * .44f).toInt()
+                2f at (duration * .66f).toInt()
+                -1f at (duration * .84f).toInt()
+                -3f at duration
+            },
+            RepeatMode.Restart,
+        ),
+        label = "fireRotation",
+    )
+    Icon(
+        Icons.Rounded.LocalFireDepartment,
+        null,
+        tint = tint,
+        modifier = modifier.graphicsLayer {
+            scaleX = scale
+            scaleY = scale
+            rotationZ = rotation
+        },
+    )
 }
 
 @Composable
@@ -145,15 +218,65 @@ fun GlassCard(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val t = LocalTints.current
-    val shape = RoundedCornerShape(corner)
-    val lowShadow = t.shadow.copy(alpha = t.shadow.alpha.coerceAtMost(0.14f))
+    val radius = if (t.hardShadow) 8.dp else corner
+    val shape = RoundedCornerShape(radius)
     Box(
         modifier = modifier
-            .shadow(2.dp, shape, ambientColor = lowShadow, spotColor = lowShadow)
+            .estanteCardShadow(t, shape, radius)
             .clip(shape)
             .background(color)
             .border(1.dp, t.glassLine, shape),
         content = content,
+    )
+}
+
+fun Modifier.estanteCardShadow(
+    t: Tints,
+    shape: androidx.compose.ui.graphics.Shape,
+    corner: Dp,
+    hardOffset: Dp = 6.dp,
+): Modifier = if (t.hardShadow) {
+    this.drawBehind {
+        drawRoundRect(
+            color = t.ink,
+            topLeft = Offset(hardOffset.toPx(), hardOffset.toPx()),
+            size = Size(size.width, size.height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx()),
+        )
+        // Cobre a parte da sombra que fica sob o cartão; só a borda deslocada aparece.
+        drawRoundRect(
+            color = t.bg,
+            topLeft = Offset.Zero,
+            size = Size(size.width, size.height),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(corner.toPx()),
+        )
+    }
+} else {
+    val low = t.shadow.copy(alpha = t.shadow.alpha.coerceAtMost(.14f))
+    this.shadow(2.dp, shape, ambientColor = low, spotColor = low)
+}
+
+@Composable
+fun GrainOverlay(modifier: Modifier = Modifier, strength: Float = .55f) {
+    val image = remember {
+        val bitmap = android.graphics.Bitmap.createBitmap(128, 128, android.graphics.Bitmap.Config.ARGB_8888)
+        val random = java.util.Random(7)
+        for (y in 0 until 128) {
+            for (x in 0 until 128) {
+                val alpha = 8 + random.nextInt(52)
+                bitmap.setPixel(x, y, android.graphics.Color.argb(alpha, 58, 42, 24))
+            }
+        }
+        bitmap.asImageBitmap()
+    }
+    val brush = remember(image) {
+        ShaderBrush(ImageShader(image, TileMode.Repeated, TileMode.Repeated))
+    }
+    Box(
+        modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = strength }
+            .background(brush),
     )
 }
 
@@ -245,12 +368,17 @@ fun BookCover(
         }
     }
     val t = LocalTints.current
-    val lowShadow = t.shadow.copy(alpha = t.shadow.alpha.coerceAtMost(0.20f))
+    val coverCorner = if (t.hardShadow) 3.dp else radius
+    val coverShape = if (t.hardShadow) {
+        RoundedCornerShape(3.dp)
+    } else {
+        shape
+    }
     Box(
         modifier
             .size(width, height)
-            .shadow(3.dp, shape, ambientColor = lowShadow, spotColor = lowShadow)
-            .clip(shape)
+            .estanteCardShadow(t, coverShape, coverCorner, if (t.hardShadow) 5.dp else 3.dp)
+            .clip(coverShape)
             .background(Brush.linearGradient(listOf(Color(book.c1), Color(book.c2)))),
     ) {
         if (bitmap != null) {
@@ -345,11 +473,12 @@ fun StatPill(text: String, modifier: Modifier = Modifier, icon: ImageVector? = n
 fun MarqueeTicker(items: List<String>, modifier: Modifier = Modifier) {
     val t = LocalTints.current
     val infinite = rememberInfiniteTransition(label = "ticker")
+    val tickerDuration = if (t.hardShadow) 12000 else 20000
     val shift by infinite.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(20000, easing = LinearEasing),
+            tween(tickerDuration, easing = LinearEasing),
             RepeatMode.Restart,
         ),
         label = "tickerShift",

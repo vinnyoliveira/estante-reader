@@ -55,6 +55,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import app.estante.reader.i18n.LocalStrings
 import app.estante.reader.i18n.Strings
 import app.estante.reader.ui.components.EnergyBackground
+import app.estante.reader.ui.components.GrainOverlay
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.screens.HomeScreen
 import app.estante.reader.ui.screens.QuotesScreen
@@ -100,6 +101,9 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
             Box(Modifier.fillMaxSize().background(tints.bg)) {
                 SystemBars(light = themeOf(data.settings.theme).isLight)
                 EnergyBackground()
+                if (tints.grain) {
+                    GrainOverlay(strength = .55f)
+                }
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
                     Box(Modifier.weight(1f)) {
                         val book = readerId?.let { id -> data.books.firstOrNull { it.id == id } }
@@ -115,7 +119,7 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                             ) { target ->
                                 when (target) {
                                     "quotes" -> QuotesScreen(data, vm)
-                                    "rhythm" -> RhythmScreen(data, vm)
+                                    "rhythm" -> RhythmScreen(data, vm.streak())
                                     "settings" -> SettingsScreen(
                                         data = data,
                                         onUpdateSettings = { transform -> vm.updateSettings(transform) },

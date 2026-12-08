@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.pager.VerticalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -69,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -91,8 +94,10 @@ import app.estante.reader.i18n.LocalStrings
 import app.estante.reader.model.AppData
 import app.estante.reader.model.BlockType
 import app.estante.reader.model.Book
+import app.estante.reader.model.Chapter
 import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.ProgressRing
+import app.estante.reader.ui.components.GrainOverlay
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.NewsreaderFamily
@@ -204,6 +209,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     }
 
     Box(Modifier.fillMaxSize().background(bg)) {
+        ReaderEnergy()
         Column(Modifier.fillMaxSize()) {
             ReaderTopBar(
                 title = chapter.title.ifBlank { s.t("Capítulo {0}", chapterIndex + 1) },
@@ -236,19 +242,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 )
             }
 
-            if (settings.mode == "scroll") {
-                ScrollChapter(
-                    modifier = Modifier.weight(1f).fillMaxWidth(),
-                    chapter = chapter,
-                    styleFor = styleFor,
-                    gap = (bodySize * gapEm).dp,
-                    onAnchor = { offset ->
-                        anchor = offset
-                        vm.setProgress(book, chapterIndex, offset)
-                    },
-                )
-            } else {
-                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val widthPx = with(LocalDensity.current) { (maxWidth - 52.dp).roundToPx() }
                 val heightPx = with(LocalDensity.current) { (maxHeight - 16.dp).roundToPx() }
                 val pages = remember(chapterIndex, widthPx, heightPx, settings.face, settings.fontScale, settings.spacing, settings.style, bg) {
@@ -271,113 +265,144 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         pageIndex = pages.indexOfLast { it.offset <= anchor }.coerceAtLeast(0)
                     }
                 }
-                val page = pages.getOrNull(pageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
 
-                if (page == null) {
+                if (pages.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         Text(s.t("Este EPUB não tem capítulos legíveis"), color = ink2, fontSize = 13.sp)
                     }
-                } else {
-                    LaunchedEffect(pages, pageIndex, chapterIndex) {
-                        anchor = page.offset
-                        val finished = chapterIndex == book.chapters.lastIndex && pageIndex == pages.lastIndex
-                        vm.setProgress(book, chapterIndex, page.offset, finished)
-                    }
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .clipToBounds()
-                            .padding(horizontal = 26.dp, vertical = 8.dp)
-                            .pointerInput(pages, pageIndex, chapterIndex) {
-                                detectTapGestures { offset ->
-                                    val w = size.width.toFloat()
-                                    when {
-                                        offset.x < w * .28f -> {
-                                            if (pageIndex > 0) pageIndex-- else if (chapterIndex > 0) {
-                                                chapterIndex--; anchor = Int.MAX_VALUE; pageIndex = 0
-                                            }
-                                        }
-                                        offset.x > w * .72f -> {
-                                            if (pageIndex < pages.lastIndex) pageIndex++
-                                            else if (chapterIndex < book.chapters.lastIndex) {
-                                                chapterIndex++; anchor = 0; pageIndex = 0
-                                            }
-                                        }
-                                        else -> {
-                                            if (focusMode) barsVisible = !barsVisible else barsVisible = true
-                                        }
-                                    }
-                                }
+                } else if (settings.mode == "scroll") {
+                    val pager = rememberPagerState(
+                        initialPage = pageIndex.coerceIn(0, pages.lastIndex),
+                        pageCount = { pages.size },
+                    )
+                    VerticalPager(
+                        state = pager,
+                        modifier = Modifier.fillMaxSize(),
+                        beyondViewportPageCount = 1,
+                    ) { index ->
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clipToBounds()
+                                .padding(horizontal = 26.dp, vertical = 8.dp),
+                        ) {
+                            PageBody(pages[index], chapter, styleFor, bodySize, gapEm)
+                            SweepOverlay(sweep.value, t.enC1, t.enC2)
+                            if (t.grain) {
+                                val age = (index * .06f).coerceAtMost(.45f)
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.radialGradient(
+                                                colors = listOf(
+                                                    Color(0xFF785428).copy(alpha = age * .5f),
+                                                    Color.Transparent,
+                                                ),
+                                                center = Offset(80f, 0f),
+                                                radius = 900f,
+                                            ),
+                                        ),
+                                )
                             }
-                            .pointerInput(pages, pageIndex, chapterIndex) {
-                                var drag = 0f
-                                detectHorizontalDragGestures(
-                                    onHorizontalDrag = { _, amount -> drag += amount },
-                                    onDragEnd = {
-                                        if (abs(drag) > 90f) {
-                                            if (drag < 0) {
+                        }
+                    }
+                    LaunchedEffect(pager.currentPage) {
+                        pageIndex = pager.currentPage.coerceIn(0, pages.lastIndex)
+                    }
+                    LaunchedEffect(pageIndex) {
+                        if (pageIndex in pages.indices && pager.currentPage != pageIndex) {
+                            pager.animateScrollToPage(pageIndex)
+                        }
+                    }
+                } else {
+                    val page = pages.getOrNull(pageIndex.coerceIn(0, pages.lastIndex))
+                    if (page == null) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(s.t("Este EPUB não tem capítulos legíveis"), color = ink2, fontSize = 13.sp)
+                        }
+                    } else {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .clipToBounds()
+                                .padding(horizontal = 26.dp, vertical = 8.dp)
+                                .pointerInput(pages, pageIndex, chapterIndex) {
+                                    detectTapGestures { offset ->
+                                        val w = size.width.toFloat()
+                                        when {
+                                            offset.x < w * .28f -> {
+                                                if (pageIndex > 0) pageIndex-- else if (chapterIndex > 0) {
+                                                    chapterIndex--; anchor = Int.MAX_VALUE; pageIndex = 0
+                                                }
+                                            }
+                                            offset.x > w * .72f -> {
                                                 if (pageIndex < pages.lastIndex) pageIndex++
                                                 else if (chapterIndex < book.chapters.lastIndex) {
                                                     chapterIndex++; anchor = 0; pageIndex = 0
                                                 }
-                                            } else {
-                                                if (pageIndex > 0) pageIndex--
-                                                else if (chapterIndex > 0) {
-                                                    chapterIndex--; anchor = Int.MAX_VALUE; pageIndex = 0
-                                                }
+                                            }
+                                            else -> {
+                                                if (focusMode) barsVisible = !barsVisible else barsVisible = true
                                             }
                                         }
-                                        drag = 0f
-                                    },
-                                    onDragCancel = { drag = 0f },
-                                )
-                            },
-                    ) {
-                        Column(Modifier.fillMaxSize()) {
-                            page.slices.forEachIndexed { index, slice ->
-                                val previous = page.slices.getOrNull(index - 1)
-                                if (index > 0 && previous?.block != slice.block) {
-                                    Spacer(Modifier.height((bodySize * gapEm).dp))
+                                    }
                                 }
-                                val block = chapter.blocks[slice.block]
-                                val text = if (index == 0) {
-                                    block.text.substring(slice.start, slice.end).trimStart(' ', '\n')
-                                } else {
-                                    block.text.substring(slice.start, slice.end)
-                                }
-                                Text(
-                                    text = text,
-                                    style = styleFor(block.type).copy(
-                                        textAlign = if (block.type == BlockType.Heading) TextAlign.Start else TextAlign.Start,
-                                        fontStyle = if (block.type == BlockType.Quote) FontStyle.Italic else styleFor(block.type).fontStyle,
-                                    ),
-                                    modifier = Modifier.fillMaxWidth(),
+                                .pointerInput(pages, pageIndex, chapterIndex) {
+                                    var drag = 0f
+                                    detectHorizontalDragGestures(
+                                        onHorizontalDrag = { _, amount -> drag += amount },
+                                        onDragEnd = {
+                                            if (abs(drag) > 90f) {
+                                                if (drag < 0) {
+                                                    if (pageIndex < pages.lastIndex) pageIndex++
+                                                    else if (chapterIndex < book.chapters.lastIndex) {
+                                                        chapterIndex++; anchor = 0; pageIndex = 0
+                                                    }
+                                                } else {
+                                                    if (pageIndex > 0) pageIndex--
+                                                    else if (chapterIndex > 0) {
+                                                        chapterIndex--; anchor = Int.MAX_VALUE; pageIndex = 0
+                                                    }
+                                                }
+                                            }
+                                            drag = 0f
+                                        },
+                                        onDragCancel = { drag = 0f },
+                                    )
+                                },
+                        ) {
+                            PageBody(page, chapter, styleFor, bodySize, gapEm)
+                            SweepOverlay(sweep.value, t.enC1, t.enC2)
+                            if (t.grain) {
+                                val age = (pageIndex * .06f).coerceAtMost(.45f)
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.radialGradient(
+                                                colors = listOf(
+                                                    Color(0xFF785428).copy(alpha = age * .5f),
+                                                    Color.Transparent,
+                                                ),
+                                                center = Offset(80f, 0f),
+                                                radius = 900f,
+                                            ),
+                                        ),
                                 )
                             }
                         }
-                        SweepOverlay(sweep.value, t.enC1, t.enC2)
-                        if (t.grain) {
-                            val age = (pageIndex * .06f).coerceAtMost(.45f)
-                            Box(
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(
-                                        Brush.radialGradient(
-                                            colors = listOf(
-                                                Color(0xFF785428).copy(alpha = age * .5f),
-                                                Color.Transparent,
-                                            ),
-                                            center = Offset(80f, 0f),
-                                            radius = 900f,
-                                        ),
-                                    ),
-                            )
-                        }
                     }
                 }
-            }
-            }
 
+                LaunchedEffect(pages, pageIndex, chapterIndex) {
+                    val page = pages.getOrNull(pageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)))
+                        ?: return@LaunchedEffect
+                    anchor = page.offset
+                    val finished = chapterIndex == book.chapters.lastIndex && pageIndex == pages.lastIndex
+                    vm.setProgress(book, chapterIndex, page.offset, finished)
+                }
+            }
             ReaderBottomBar(
                 visible = barsShown,
                 ink = ink,
@@ -397,6 +422,9 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 nextEnabled = pageIndex < pageCount - 1 || chapterIndex < book.chapters.lastIndex,
                 prevEnabled = !(chapterIndex == 0 && pageIndex == 0),
             )
+        }
+        if (t.grain) {
+            GrainOverlay(strength = .22f)
         }
     }
 
@@ -893,34 +921,62 @@ private fun StepperButton(label: String, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ScrollChapter(
-    modifier: Modifier = Modifier,
-    chapter: app.estante.reader.model.Chapter,
+private fun PageBody(
+    page: Page,
+    chapter: Chapter,
     styleFor: (BlockType) -> TextStyle,
-    gap: androidx.compose.ui.unit.Dp,
-    onAnchor: (Int) -> Unit,
+    bodySize: Float,
+    gapEm: Float,
 ) {
-    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
-    LazyColumn(
-        state = listState,
-        modifier = modifier.padding(horizontal = 26.dp, vertical = 8.dp),
-    ) {
-        itemsIndexed(chapter.blocks) { index, block ->
+    Column(Modifier.fillMaxSize()) {
+        page.slices.forEachIndexed { index, slice ->
+            val previous = page.slices.getOrNull(index - 1)
+            if (index > 0 && previous?.block != slice.block) {
+                Spacer(Modifier.height((bodySize * gapEm).dp))
+            }
+            val block = chapter.blocks.getOrNull(slice.block) ?: return@forEachIndexed
+            val raw = block.text
+            val start = slice.start.coerceIn(0, raw.length)
+            val end = slice.end.coerceIn(start, raw.length)
+            val text = if (index == 0) {
+                raw.substring(start, end).trimStart(' ', '\n')
+            } else {
+                raw.substring(start, end)
+            }
             Text(
-                text = block.text,
+                text = text,
                 style = styleFor(block.type),
                 modifier = Modifier.fillMaxWidth(),
             )
-            if (index < chapter.blocks.lastIndex) {
-                Spacer(Modifier.height(gap))
-            }
         }
     }
-    LaunchedEffect(listState.firstVisibleItemIndex, listState.isScrollInProgress) {
-        if (!listState.isScrollInProgress) {
-            val offset = chapter.blocks.take(listState.firstVisibleItemIndex).sumOf { it.text.length }
-            onAnchor(offset)
-        }
+}
+
+@Composable
+private fun ReaderEnergy() {
+    val t = LocalTints.current
+    if (t.enG1.alpha <= 0f && t.enG2.alpha <= 0f) return
+    Canvas(Modifier.fillMaxSize()) {
+        val radius = size.width * .60f
+        val height = size.height * .35f
+        drawRect(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(0f to t.enG1, .72f to Color.Transparent),
+                center = Offset.Zero,
+                radius = radius,
+            ),
+            topLeft = Offset.Zero,
+            size = Size(size.width, height),
+        )
+        drawRect(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(0f to t.enG2, .72f to Color.Transparent),
+                center = Offset(size.width, 0f),
+                radius = radius,
+            ),
+            topLeft = Offset.Zero,
+            size = Size(size.width, height),
+        )
     }
 }
 

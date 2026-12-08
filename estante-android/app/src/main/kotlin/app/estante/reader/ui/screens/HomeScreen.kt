@@ -144,7 +144,7 @@ fun HomeScreen(
 
             item {
                 if (books.isNotEmpty()) {
-                    Fan(books.take(3), data, onOpenBook)
+                    Fan(books, data, onOpenBook)
                 } else {
                     Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
                         EmptyNote(s.t("Nenhum livro na estante. Importe um EPUB ou busque um clássico."))
@@ -181,9 +181,9 @@ fun HomeScreen(
                     ) {
                         ProgressRing(progress = progress, size = 62.dp, stroke = 5.dp) {
                             Text(
-                                "${(progress * 100).roundToInt()}",
+                                "$todayMinutes/$goal",
                                 color = t.ink,
-                                fontSize = 13.sp,
+                                fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                             )
                         }
@@ -200,8 +200,6 @@ fun HomeScreen(
                                 fontSize = 11.sp,
                             )
                         }
-                        Text("$streak", color = t.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                        Icon(Icons.Rounded.LocalFireDepartment, null, tint = Color(0xFFFF8C28), modifier = Modifier.size(20.dp))
                     }
                 }
                 Spacer(Modifier.height(22.dp))
@@ -299,26 +297,26 @@ private fun Fan(books: List<Book>, data: AppData, onOpen: (Book) -> Unit) {
     Box(Modifier.fillMaxWidth().height(184.dp)) {
         if (books.isNotEmpty()) {
             Box(Modifier.align(Alignment.CenterStart).offset(x = 4.dp, y = 10.dp).graphicsLayer { rotationZ = -8f }.pressable { onOpen(books[0]) }) {
-                BookCover(books[0], width = 98.dp, height = 146.dp, progress = data.fractionOf(books[0].id))
+                BookCover(books[0], width = 98.dp, height = 146.dp, progress = data.fractionOf(books[0].id), titleSp = 9f)
             }
         }
         if (books.size > 1) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 64.dp, y = 0.dp).graphicsLayer { rotationZ = 3f }) {
+            Box(Modifier.align(Alignment.CenterStart).offset(x = 80.dp, y = 0.dp).graphicsLayer { rotationZ = 3f }) {
                 Box(Modifier.pressable { onOpen(books[1]) }) {
-                    BookCover(books[1], width = 106.dp, height = 156.dp, progress = data.fractionOf(books[1].id))
+                    BookCover(books[1], width = 106.dp, height = 156.dp, progress = data.fractionOf(books[1].id), titleSp = 9f)
                 }
             }
         }
         if (books.size > 2) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 138.dp, y = 14.dp).graphicsLayer { rotationZ = -3f }.pressable { onOpen(books[2]) }) {
-                BookCover(books[2], width = 88.dp, height = 136.dp, progress = data.fractionOf(books[2].id))
+            Box(Modifier.align(Alignment.CenterStart).offset(x = 168.dp, y = 14.dp).graphicsLayer { rotationZ = -3f }.pressable { onOpen(books[2]) }) {
+                BookCover(books[2], width = 88.dp, height = 136.dp, progress = data.fractionOf(books[2].id), titleSp = 9f)
             }
         }
         Box(
             Modifier
                 .align(Alignment.CenterStart)
-                .offset(x = 206.dp, y = 44.dp)
-                .size(50.dp)
+                .offset(x = 246.dp, y = 96.dp)
+                .size(46.dp)
                 .clip(CircleShape)
                 .background(t.card)
                 .border(1.dp, t.glassLine, CircleShape),
@@ -327,7 +325,7 @@ private fun Fan(books: List<Book>, data: AppData, onOpen: (Book) -> Unit) {
             Text(
                 "+${(books.size - 3).coerceAtLeast(0)}",
                 color = t.ink2,
-                fontSize = 13.sp,
+                fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             )
         }
@@ -350,7 +348,7 @@ private fun ContinueCard(book: Book, fraction: Float, onOpen: (Book) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        BookCover(book, width = 54.dp, height = 60.dp, radius = 14.dp, showTitle = false)
+        BookCover(book, width = 54.dp, height = 60.dp, radius = 14.dp, showTitle = true, showProgress = false, titleSp = 8f)
         Column(Modifier.weight(1f)) {
             Text(s.t("Continuar").uppercase(), color = t.onPop.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             Text(book.title, color = t.onPop, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -500,7 +498,7 @@ private fun BookDetailsSheet(
     val fraction = data.fractionOf(book.id)
     Column(Modifier.padding(20.dp)) {
         Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            BookCover(book, width = 64.dp, height = 92.dp, radius = 12.dp)
+            BookCover(book, width = 64.dp, height = 92.dp, radius = 12.dp, showProgress = false)
             Column(Modifier.weight(1f)) {
                 Text(book.title, color = t.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(book.author, color = t.ink2, fontSize = 11.sp)

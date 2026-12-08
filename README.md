@@ -14,6 +14,18 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 [![Compose](https://img.shields.io/badge/Jetpack%20Compose-BOM%202026.03-4285F4?logo=jetpackcompose&logoColor=white)](#)
 [![AGP](https://img.shields.io/badge/AGP-9.0.1-34A853)](#)
 
+## Capturas
+
+Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Prisma e Afterglow:
+
+| Home · Prisma | Home · Afterglow |
+|---|---|
+| <img src="docs/screenshots/home_prisma.png" width="260" alt="Home no tema Prisma" /> | <img src="docs/screenshots/home_afterglow.png" width="260" alt="Home no tema Afterglow" /> |
+
+| Ajustes · Prisma | Ajustes · Afterglow |
+|---|---|
+| <img src="docs/screenshots/settings_prisma.png" width="260" alt="Ajustes no tema Prisma" /> | <img src="docs/screenshots/settings_afterglow.png" width="260" alt="Ajustes no tema Afterglow" /> |
+
 ---
 
 ## Funcionalidades

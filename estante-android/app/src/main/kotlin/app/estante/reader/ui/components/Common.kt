@@ -234,7 +234,9 @@ fun BookCover(
     height: Dp = 134.dp,
     radius: Dp = 13.dp,
     showTitle: Boolean = true,
+    showProgress: Boolean = true,
     progress: Float = 0f,
+    titleSp: Float = 11f,
 ) {
     val shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = radius, bottomEnd = radius)
     val bitmap = remember(book.coverPath) {
@@ -273,31 +275,26 @@ fun BookCover(
             if (showTitle) {
                 Column(
                     Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 9.dp, end = 8.dp, bottom = 10.dp),
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .padding(start = 8.dp, end = 8.dp, bottom = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
                         text = book.title,
                         color = Color.White.copy(alpha = .94f),
                         fontFamily = NewsreaderFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 11.sp,
-                        lineHeight = 12.5.sp,
+                        fontSize = titleSp.sp,
+                        lineHeight = (titleSp * 1.15f).sp,
                         maxLines = 4,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(3.dp))
-                    Text(
-                        text = book.author,
-                        color = Color.White.copy(alpha = .62f),
-                        fontSize = 8.sp,
-                        maxLines = 1,
+                        textAlign = TextAlign.Center,
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
         }
-        if (progress > 0f || showTitle) {
+        if (showProgress) {
             Box(
                 Modifier
                     .align(Alignment.TopStart)

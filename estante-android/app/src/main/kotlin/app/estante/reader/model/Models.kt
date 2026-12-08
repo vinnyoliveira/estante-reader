@@ -36,6 +36,7 @@ data class Book(
     val lastOpenedAt: Long = 0L,
     val pageCount: Int = 0,
     val finished: Boolean = false,
+    val finishedAt: Long = 0L,
 ) {
     val totalChars: Int get() = chapters.sumOf { it.charCount }
     val chapterStarts: IntArray
@@ -84,6 +85,7 @@ data class Quote(
 data class Habit(
     val dailyGoalMinutes: Int = 20,
     val secondsByDay: Map<String, Long> = emptyMap(),
+    val pagesByDay: Map<String, Int> = emptyMap(),
     val celebratedDay: Int = -1,
 )
 
@@ -98,6 +100,8 @@ data class Settings(
     val mode: String = "page",
     val focus: Boolean = false,
     val goal: Int = 20,
+    val booksGoal: Int = 12,
+    val booksGoalPeriod: String = "annual",
 )
 
 @Serializable

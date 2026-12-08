@@ -1,7 +1,6 @@
 package app.estante.reader.ui.screens
 
 import android.widget.Toast
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -28,6 +27,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerDefaults
+import androidx.compose.foundation.pager.PagerSnapDistance
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -94,16 +95,16 @@ import app.estante.reader.model.Settings
 import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GrainOverlay
+import app.estante.reader.ui.components.PageAtmosphere
+import app.estante.reader.ui.components.PageWear
 import app.estante.reader.ui.components.ProgressRing
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.NewsreaderFamily
 import app.estante.reader.ui.theme.ReadingFace
 import app.estante.reader.ui.theme.Spacings
-import app.estante.reader.ui.theme.Tints
 import app.estante.reader.ui.theme.faceFamily
 import kotlinx.coroutines.delay
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private val sheetBackground = Color(0xFF08070C)
@@ -170,7 +171,6 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     val chapter = book.chapters[chapterIndex]
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
-    val sweep = remember { Animatable(0f) }
     val before = remember(chapterIndex) { book.chapters.take(chapterIndex).sumOf { it.charCount } }
     val overall = ((before + anchor).toFloat() / book.totalChars.coerceAtLeast(1)).coerceIn(0f, 1f)
     val barsShown = !focusMode || barsVisible
@@ -197,12 +197,6 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
             delay(4000)
             barsVisible = false
         }
-    }
-    LaunchedEffect(pageIndex, chapterIndex) {
-        interactionTick++
-        sweep.snapTo(0f)
-        sweep.animateTo(1f, tween(620, easing = FastOutSlowInEasing))
-        sweep.snapTo(0f)
     }
 
     val styleFor = { type: BlockType ->
@@ -279,26 +273,35 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         initialPage = pageIndex.coerceIn(0, lastIndex),
                         pageCount = { pages.size },
                     )
+                    val fling = PagerDefaults.flingBehavior(
+                        state = pager,
+                        pagerSnapDistance = PagerSnapDistance.atMost(1),
+                        snapAnimationSpec = tween(520, easing = FastOutSlowInEasing),
+                    )
+                    var lastPageKey by remember(book.id) { mutableStateOf<Int?>(null) }
+                    LaunchedEffect(pager.currentPage, chapterIndex) {
+                        val key = chapterIndex * 100_000 + pager.currentPage
+                        if (lastPageKey != null && lastPageKey != key) vm.addPagesRead()
+                        lastPageKey = key
+                    }
                     Box(Modifier.fillMaxSize()) {
                         if (settings.mode == "scroll") {
                             VerticalPager(
                                 state = pager,
                                 modifier = Modifier.fillMaxSize(),
                                 beyondViewportPageCount = 1,
+                                flingBehavior = fling,
                             ) { index ->
-                                val offset = abs((pager.currentPage - index) + pager.currentPageOffsetFraction)
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 26.dp, vertical = 8.dp)
-                                        .graphicsLayer {
-                                            scaleX = 1f - 0.02f * offset
-                                            scaleY = 1f - 0.02f * offset
-                                            alpha = 1f - 0.2f * offset
-                                        },
-                                ) {
-                                    PageBody(pages[index], chapter, styleFor, bodySize, gapEm)
-                                }
+                                ReaderPage(
+                                    page = pages[index],
+                                    chapter = chapter,
+                                    chapterIndex = chapterIndex,
+                                    pageIndex = index,
+                                    theme = settings.theme,
+                                    styleFor = styleFor,
+                                    bodySize = bodySize,
+                                    gapEm = gapEm,
+                                )
                             }
                         } else {
                             HorizontalPager(
@@ -331,25 +334,19 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                         }
                                     },
                                 beyondViewportPageCount = 1,
+                                flingBehavior = fling,
                             ) { index ->
-                                val offset = abs((pager.currentPage - index) + pager.currentPageOffsetFraction)
-                                Box(
-                                    Modifier
-                                        .fillMaxSize()
-                                        .padding(horizontal = 26.dp, vertical = 8.dp)
-                                        .graphicsLayer {
-                                            scaleX = 1f - 0.015f * offset
-                                            scaleY = 1f - 0.015f * offset
-                                            alpha = 1f - 0.12f * offset
-                                        },
-                                ) {
-                                    PageBody(pages[index], chapter, styleFor, bodySize, gapEm)
-                                }
+                                ReaderPage(
+                                    page = pages[index],
+                                    chapter = chapter,
+                                    chapterIndex = chapterIndex,
+                                    pageIndex = index,
+                                    theme = settings.theme,
+                                    styleFor = styleFor,
+                                    bodySize = bodySize,
+                                    gapEm = gapEm,
+                                )
                             }
-                        }
-                        SweepOverlay(sweep.value, t.enC1, t.enC2)
-                        if (t.grain) {
-                            PageDeterioration(chapterIndex, pager.currentPage, t)
                         }
                     }
                     LaunchedEffect(pager.currentPage) {
@@ -357,7 +354,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                     }
                     LaunchedEffect(pageIndex) {
                         if (pageIndex in pages.indices && pager.currentPage != pageIndex) {
-                            pager.animateScrollToPage(pageIndex)
+                            pager.animateScrollToPage(pageIndex, animationSpec = tween(520, easing = FastOutSlowInEasing))
                         }
                     }
                 }
@@ -479,14 +476,40 @@ internal fun ReaderEnergy() {
 }
 
 @Composable
+private fun ReaderPage(
+    page: Page,
+    chapter: Chapter,
+    chapterIndex: Int,
+    pageIndex: Int,
+    theme: String,
+    styleFor: (BlockType) -> TextStyle,
+    bodySize: Float,
+    gapEm: Float,
+) {
+    Box(Modifier.fillMaxSize()) {
+        PageAtmosphere(theme, chapterIndex, pageIndex, Modifier.fillMaxSize())
+        PageBody(
+            page = page,
+            chapter = chapter,
+            styleFor = styleFor,
+            bodySize = bodySize,
+            gapEm = gapEm,
+            modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp),
+        )
+        PageWear(theme, chapterIndex, pageIndex, Modifier.fillMaxSize())
+    }
+}
+
+@Composable
 internal fun PageBody(
     page: Page,
     chapter: Chapter,
     styleFor: (BlockType) -> TextStyle,
     bodySize: Float,
     gapEm: Float,
+    modifier: Modifier = Modifier,
 ) {
-    Column(Modifier.fillMaxSize()) {
+    Column(modifier) {
         page.slices.forEachIndexed { index, slice ->
             val previous = page.slices.getOrNull(index - 1)
             if (index > 0 && previous?.block != slice.block) {
@@ -503,75 +526,6 @@ internal fun PageBody(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
-    }
-}
-
-@Composable
-private fun PageDeterioration(chapter: Int, page: Int, t: Tints) {
-    val wear = ((chapter * 31 + page * 7) % 5 + 5) % 5
-    if (wear == 0) return
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        when (wear) {
-            1 -> {
-                val center = Offset(w * .82f, h * .18f)
-                val radius = w * .34f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(Color(0x2E785428), Color.Transparent),
-                        center = center,
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = center,
-                )
-            }
-            2 -> {
-                drawLine(Color(0x22785428), Offset(w * .56f, 0f), Offset(w * .63f, h), strokeWidth = 1.2f)
-                drawLine(Color(0x18785428), Offset(w * .70f, 0f), Offset(w * .66f, h), strokeWidth = .8f)
-            }
-            3 -> {
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(Color.Transparent, Color(0x33785428)),
-                        startX = w * .58f,
-                        endX = w,
-                    ),
-                    topLeft = Offset(w * .58f, 0f),
-                    size = Size(w * .42f, h),
-                )
-            }
-            4 -> {
-                val random = java.util.Random((chapter * 31 + page).toLong())
-                repeat(8) {
-                    val x = w * (.10f + random.nextFloat() * .80f)
-                    val y = h * (.10f + random.nextFloat() * .80f)
-                    drawCircle(
-                        color = Color(0x1E785428),
-                        radius = (1 + random.nextInt(3)).dp.toPx(),
-                        center = Offset(x, y),
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun SweepOverlay(value: Float, c1: Color, c2: Color) {
-    if (value <= 0.001f) return
-    Canvas(Modifier.fillMaxSize()) {
-        val x = size.width * (-0.45f + 1.9f * value)
-        val alpha = (1f - abs(value - 0.5f) * 2f).coerceIn(0f, 1f)
-        drawRect(
-            brush = Brush.linearGradient(
-                colors = listOf(Color.Transparent, c1.copy(alpha = .35f), c2.copy(alpha = .30f), Color.Transparent),
-                start = Offset(x - size.width * .28f, 0f),
-                end = Offset(x + size.width * .28f, size.height),
-            ),
-            alpha = alpha,
-        )
     }
 }
 

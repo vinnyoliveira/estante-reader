@@ -9,9 +9,18 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.sp
 
 val LocalTints = staticCompositionLocalOf { Prisma }
+
+fun themeFamily(themeId: String): FontFamily = when (themeId) {
+    "aurora" -> NewsreaderFamily
+    "pergaminho" -> LiterataFamily
+    "afterglow" -> AtkinsonFamily
+    "revista" -> LoraFamily
+    else -> UiFont
+}
 
 private fun schemeFor(t: Tints) = if (t.isLight) {
     lightColorScheme(
@@ -67,7 +76,7 @@ fun EstanteTheme(themeId: String = "prisma", content: @Composable () -> Unit) {
         ) {
             CompositionLocalProvider(
                 LocalTextStyle provides TextStyle(
-                    fontFamily = if (tints.grain) NewsreaderFamily else UiFont,
+                    fontFamily = themeFamily(themeId),
                     color = tints.ink,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,

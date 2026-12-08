@@ -4,7 +4,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 
 > Offline-first, sem conta, sem nuvem. Seus livros, progresso, trechos e hábito ficam no aparelho.
 
-**Baixar:** [APK da versão 0.1.3](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
+**Baixar:** [APK da versão 0.1.4](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
 
 [![Build APK](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/vinnyoliveira/estante-reader)](https://github.com/vinnyoliveira/estante-reader/releases/latest)
@@ -16,15 +16,11 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 
 ## Capturas
 
-Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Prisma e Afterglow:
+Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Prisma, Afterglow, Pergaminho, OLED e Revista:
 
 | Home · Prisma | Home · Afterglow |
 |---|---|
 | <img src="docs/screenshots/home_prisma.png" width="260" alt="Home no tema Prisma" /> | <img src="docs/screenshots/home_afterglow.png" width="260" alt="Home no tema Afterglow" /> |
-
-| Ajustes · Prisma | Ajustes · Afterglow |
-|---|---|
-| <img src="docs/screenshots/settings_prisma.png" width="260" alt="Ajustes no tema Prisma" /> | <img src="docs/screenshots/settings_afterglow.png" width="260" alt="Ajustes no tema Afterglow" /> |
 
 | Ritmo · Prisma | Ritmo · Afterglow |
 |---|---|
@@ -33,6 +29,18 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 | Leitor · Afterglow | Leitor · Aparência |
 |---|---|
 | <img src="docs/screenshots/reader_page.png" width="260" alt="Leitor no tema Afterglow" /> | <img src="docs/screenshots/reader_menu.png" width="260" alt="Menu de aparência do leitor" /> |
+
+| Leitor · Pergaminho | Leitor · OLED | Leitor · Revista |
+|---|---|---|
+| <img src="docs/screenshots/reader_pergaminho.png" width="170" alt="Leitor no tema Pergaminho com papel envelhecido" /> | <img src="docs/screenshots/reader_oled.png" width="170" alt="Leitor no tema OLED" /> | <img src="docs/screenshots/reader_revista.png" width="170" alt="Leitor no tema Revista" /> |
+
+| Leitor · Aurora | Leitor · Prisma |
+|---|---|
+| <img src="docs/screenshots/reader_aurora.png" width="190" alt="Leitor no tema Aurora" /> | <img src="docs/screenshots/reader_prisma.png" width="190" alt="Leitor no tema Prisma" /> |
+
+| Perfil · Prisma | Perfil · Pergaminho |
+|---|---|
+| <img src="docs/screenshots/profile_prisma.png" width="240" alt="Perfil e metas no tema Prisma" /> | <img src="docs/screenshots/profile_pergaminho.png" width="240" alt="Perfil e metas no tema Pergaminho" /> |
 
 | Aurora | Pergaminho | Revista |
 |---|---|---|
@@ -54,7 +62,7 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 - **Paginação por linha**, não por parágrafo inteiro: cada página é preenchida até a última linha que cabe. **Corrige os vãos de até 30%** do app anterior.
 - Capítulo sempre começa em página nova; controle de **viúvas e títulos órfãos**.
 - Progresso salvo por **capítulo + offset de caractere** (modelo do app de referência), retomada exata ao reabrir.
-- **7 estilos de leitura**: Tema do app, Original, Quiet, Paper, Bold, Calm e Focus.
+- **Leitor segue o tema**: sem estilos de leitura separados; as cores, a tipografia da app e a atmosfera vêm do tema escolhido.
 - **5 fontes**: Literata (padrão), Newsreader, Lora, Sans (Google Sans Flex) e Atkinson Hyperlegible.
 - **3 espaçamentos** (Compacto/Confortável/Amplo) e tamanho de **85% a 200%**.
 - **Índice** de capítulos e **marcadores** por página.
@@ -62,19 +70,21 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 - **Tela cheia imersiva**, com barras do sistema reveladas por swipe.
 - **Trechos**: salva a página atual como citação; compartilhar/copiar na tela de Trechos.
 - Navegação por **bordas da tela**, swipe horizontal e botões; **modo foco** com toque no meio.
-- **Virada de página AI Era**: mola, varredura de energia com hue-shift e envelhecimento no tema Pergaminho.
+- **Transição de página** calibrada, de ponta a ponta (sem margem lateral), com snap mais lento; **efeitos contínuos dentro da página** em cada tema.
 
 ### Temas e personalização
 - **6 temas**: Prisma, Aurora, Afterglow, OLED, Pergaminho e Revista, com tokens de cor, gradientes, sombras e raios fiéis ao Estante.
-- **6 estilos de leitura** com fundo/tinta próprios (os mesmos nomes do app de referência).
-- **Google Sans Flex** na interface e tipografia variável para hierarquia.
-- **Energia AI Era** em todos os temas: aurora em camadas, anel cônico e movimento com física — usada como sinal, nunca atrás do texto de leitura.
-- **Ajustes redesenhados**: uma tela, seções claras (Aparência, Leitura, Hábito, Idioma, Armazenamento, Sobre) — sem menus aninhados confusos.
+- **Cada tema tem sua experiência de leitura**: Prisma pastel, Aurora quente, Afterglow neon, OLED com brilho de tela inteira, Pergaminho com papel envelhecido e Revista risograph.
+- **Tipografia própria por tema**: Google Sans Flex, Newsreader, Lora, Literata e Atkinson.
+- **Pergaminho**: fibras, foxing, vincos, borda gasta e manchas determinísticas em cada página, com poeira suspensa.
+- **Energia AI Era** em todos os temas: aurora em camadas, anel cônico e movimento com física.
+- **Perfil/ajustes**: página do ano, meta mensal ou anual de livros, meta diária e idioma em uma tela.
 
 ### Hábito
 - Cronômetro de leitura por sessão e **segundos por dia** (epoch day).
+- **Páginas lidas no ano** e **meta mensal/anual de livros** com progresso.
 - **Meta diária** de 5 a 120 minutos, anel de progresso e celebração.
-- **Streak** (dias seguidos), barras da semana, média, heatmap de 30 dias e "Trecho da semana".
+- **Streak** (dias seguidos) com tocha animada, barras da semana, média, heatmap de 30 dias e "Trecho da semana".
 
 ### Idiomas
 - **English, Português (BR), Português (PT), Español e Français**.
@@ -166,18 +176,19 @@ O APK de cada versão fica nas **Releases** deste repositório.
 
 ## Changelog
 
-Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.1.0**:
+Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.1.4**:
 
 - Leitor paginado por linha, corrigindo os vãos de 30%.
-- 6 temas, 7 estilos, 5 fontes, 3 espaçamentos e 5 idiomas.
+- 6 temas com experiência de leitura, fonte e textura próprias; Pergaminho com papel deteriorado.
+- Perfil com páginas lidas no ano e meta mensal/anual de livros.
 - Prateleira 3D, progresso por capítulo+offset, marcadores e trechos.
 - Busca Gutenberg, ritmo/streak/heatmap e Ajustes redesenhados.
 - Detecção de DRM (LCP/ADEPT) com mensagens claras.
-- Identidade Google AI Era: energia, hue-shift, springs, sweep e tipografia.
+- Identidade Google AI Era: energia, hue-shift, springs e tipografia.
 
 ---
 
-## Limitações conhecidas (0.1.0)
+## Limitações conhecidas (0.1.4)
 
 - **DMR LCP** ainda não decifra; ADEPT/Kindle não são suportados (por design).
 - **Sem read aloud e recap por IA** nesta versão.

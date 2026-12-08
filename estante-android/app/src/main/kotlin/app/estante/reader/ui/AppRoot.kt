@@ -122,6 +122,7 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                                     "rhythm" -> RhythmScreen(data, vm.streak())
                                     "settings" -> SettingsScreen(
                                         data = data,
+                                        streak = vm.streak(),
                                         onUpdateSettings = { transform -> vm.updateSettings(transform) },
                                         onImport = importBook,
                                     )

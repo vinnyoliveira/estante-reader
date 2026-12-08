@@ -113,7 +113,11 @@ class Store(private val context: Context) {
         data.copy(
             progress = data.progress + (bookId to progress.copy(finished = finished)),
             books = data.books.map {
-                if (it.id == bookId) it.copy(finished = finished) else it
+                when {
+                    it.id != bookId -> it
+                    finished && it.finishedAt == 0L -> it.copy(finished = true, finishedAt = System.currentTimeMillis())
+                    else -> it.copy(finished = finished)
+                }
             },
         )
     }
@@ -131,6 +135,16 @@ class Store(private val context: Context) {
         val habit = data.habit
         val next = habit.copy(secondsByDay = habit.secondsByDay + (day to ((habit.secondsByDay[day] ?: 0L) + seconds)))
         data.copy(habit = next)
+    }
+
+    fun addPagesRead(count: Int = 1) = update { data ->
+        val day = java.time.LocalDate.now(java.time.ZoneOffset.UTC).toEpochDay().toString()
+        val habit = data.habit
+        data.copy(
+            habit = habit.copy(
+                pagesByDay = habit.pagesByDay + (day to ((habit.pagesByDay[day] ?: 0) + count)),
+            ),
+        )
     }
 
     fun toggleMark(book: Book, chapter: Int, offset: Int, text: String): Boolean {

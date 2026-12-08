@@ -27,6 +27,8 @@ import app.estante.reader.model.Block
 import app.estante.reader.model.BlockType
 import app.estante.reader.model.Chapter
 import app.estante.reader.model.Settings
+import app.estante.reader.ui.components.PageAtmosphere
+import app.estante.reader.ui.components.PageWear
 import app.estante.reader.ui.theme.EstanteTheme
 import app.estante.reader.ui.theme.LiterataFamily
 import app.estante.reader.ui.theme.LocalTints
@@ -38,17 +40,16 @@ private val sampleChapter = Chapter(
         Block(BlockType.Body, "Mr. Bennet replied that he had not."),
         Block(BlockType.Body, "“But it is,” returned she; “for Mrs. Long has just been here, and she told me all about it.”"),
         Block(BlockType.Body, "Mr. Bennet made no answer."),
+        Block(BlockType.Body, "“Do you not want to know who has taken it?” cried his wife impatiently."),
+        Block(BlockType.Body, "“You want to tell me, and I have no objection to hearing it.”"),
+        Block(BlockType.Body, "This was invitation enough."),
+        Block(BlockType.Body, "“Why, my dear, you must know, Mrs. Long says that Netherfield is taken by a young man of large fortune from the north of England.”"),
     ),
 )
 
 private val samplePage = Page(
     chapter = 0,
-    slices = listOf(
-        Slice(0, 0, sampleChapter.blocks[0].text.length),
-        Slice(1, 0, sampleChapter.blocks[1].text.length),
-        Slice(2, 0, sampleChapter.blocks[2].text.length),
-        Slice(3, 0, sampleChapter.blocks[3].text.length),
-    ),
+    slices = sampleChapter.blocks.mapIndexed { index, block -> Slice(index, 0, block.text.length) },
     offset = 0,
 )
 
@@ -90,10 +91,9 @@ private fun ReaderTopPreview() {
     }
 }
 
-@Preview(name = "Leitor · página", widthDp = 390, heightDp = 860, showBackground = true)
 @Composable
-private fun ReaderPagePreview() {
-    PreviewFrame("afterglow") {
+private fun ReaderPageFrame(theme: String, page: Int = 0) {
+    PreviewFrame(theme) {
         val t = LocalTints.current
         val body = TextStyle(
             fontFamily = LiterataFamily,
@@ -127,8 +127,12 @@ private fun ReaderPagePreview() {
             Box(Modifier.fillMaxWidth().height(3.dp).background(t.ink.copy(alpha = .06f))) {
                 Box(Modifier.fillMaxWidth(.67f).height(3.dp).background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.pop)))
             }
-            Box(Modifier.weight(1f).padding(horizontal = 26.dp, vertical = 8.dp)) {
-                PageBody(samplePage, sampleChapter, styleFor, 18f, 1.25f)
+            Box(Modifier.weight(1f)) {
+                PageAtmosphere(theme, 0, page, Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp)) {
+                    PageBody(samplePage, sampleChapter, styleFor, 18f, 1.25f, Modifier.fillMaxSize())
+                }
+                PageWear(theme, 0, page, Modifier.fillMaxSize())
             }
             ReaderBottomBar(
                 alpha = 1f,
@@ -143,6 +147,42 @@ private fun ReaderPagePreview() {
             )
         }
     }
+}
+
+@Preview(name = "Leitor · página", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderPagePreview() {
+    ReaderPageFrame("afterglow")
+}
+
+@Preview(name = "Leitor · Pergaminho", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderPergaminhoPreview() {
+    ReaderPageFrame("pergaminho", page = 2)
+}
+
+@Preview(name = "Leitor · OLED", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderOledPreview() {
+    ReaderPageFrame("oled")
+}
+
+@Preview(name = "Leitor · Revista", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderRevistaPreview() {
+    ReaderPageFrame("revista")
+}
+
+@Preview(name = "Leitor · Prisma", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderPrismaPreview() {
+    ReaderPageFrame("prisma")
+}
+
+@Preview(name = "Leitor · Aurora", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderAuroraPreview() {
+    ReaderPageFrame("aurora")
 }
 
 @Preview(name = "Leitor · menu", widthDp = 390, heightDp = 760, showBackground = true)

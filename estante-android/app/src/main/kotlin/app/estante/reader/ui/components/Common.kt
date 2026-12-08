@@ -220,16 +220,43 @@ fun FlickerFire(modifier: Modifier = Modifier, tint: Color = Color(0xFFFF8C28)) 
         ),
         label = "fireRotation",
     )
-    Icon(
-        Icons.Rounded.LocalFireDepartment,
-        null,
-        tint = tint,
-        modifier = modifier.graphicsLayer {
+    Canvas(
+        modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
             rotationZ = rotation
         },
-    )
+    ) {
+        val w = size.width
+        val h = size.height
+        val handle = Color(0xFF6B4A2A)
+        drawLine(
+            color = handle,
+            start = Offset(w * .50f, h * .98f),
+            end = Offset(w * .50f, h * .48f),
+            strokeWidth = w * .16f,
+            cap = StrokeCap.Round,
+        )
+        drawCircle(
+            color = Color(0x33FF8C28),
+            radius = w * .36f,
+            center = Offset(w * .50f, h * .30f),
+        )
+        val flame = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * .50f, h * .02f)
+            cubicTo(w * .82f, h * .24f, w * .72f, h * .52f, w * .50f, h * .52f)
+            cubicTo(w * .28f, h * .52f, w * .18f, h * .24f, w * .50f, h * .02f)
+            close()
+        }
+        drawPath(
+            flame,
+            brush = Brush.verticalGradient(
+                listOf(Color(0xFFFFE082), tint, Color(0xFFE5372B)),
+                startY = h * .02f,
+                endY = h * .52f,
+            ),
+        )
+    }
 }
 
 @Composable

@@ -2,6 +2,31 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.4] — 2026-12-08
+
+### Adicionado
+
+- **Perfil** nos Ajustes: páginas lidas no ano, livros concluídos no período e sequência com tocha.
+- **Meta mensal ou anual de livros** (escolha do usuário), com contador e progresso.
+- **Páginas lidas por dia/ano**: o leitor registra cada virada de página no aparelho.
+- **Experiência de leitura por tema**:
+  - **Prisma** com halos pastel e brilhos à deriva.
+  - **Aurora** com luz quente em movimento e feixes suaves.
+  - **Afterglow** com horizonte neon, partículas e faixa de brilho.
+  - **OLED** com halo orbital, anéis, scanlines e glitch de tela inteira.
+  - **Pergaminho** com fibras, foxing, vincos, borda gasta, manchas por página e poeira suspensa.
+  - **Revista** com retícula risograph, barras de cor e deslocamento de impressão.
+- **Picker de temas fiel**: cada cartão mostra a atmosfera real do leitor, a fonte e a textura do tema.
+- **Fonte própria por tema** na interface (Sans, Newsreader, Atkinson, Literata e Lora).
+- **Tocha animada** no lugar do emoji de ofensiva.
+
+### Corrigido
+
+- **Virada de página** mais lenta e sem margem lateral: a página ocupa a tela toda e o texto mantém a margem interna.
+- **Snap** de página/rolagem com animação calibrada em vez do fling brusco.
+- Removida a varredura de energia que piscava na troca de página; o movimento agora é contínuo dentro da página.
+- **Pergaminho** finalmente com textura de papel deteriorado no leitor, e não só no tema da app.
+
 ## [0.1.3] — 2026-12-08
 
 ### Adicionado

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,11 +44,18 @@ import app.estante.reader.i18n.LocalStrings
 import app.estante.reader.i18n.Strings
 import app.estante.reader.model.AppData
 import app.estante.reader.model.Settings
+import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GlassCard
+import app.estante.reader.ui.components.PageAtmosphere
+import app.estante.reader.ui.components.PageWear
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.Themes
 import app.estante.reader.ui.theme.Tints
+import app.estante.reader.ui.theme.themeFamily
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 
 private val themeNames = mapOf(
     "prisma" to ("Prisma" to "Pastel · claro"),
@@ -60,6 +70,7 @@ private val themeNames = mapOf(
 @Composable
 fun SettingsScreen(
     data: AppData,
+    streak: Int,
     onUpdateSettings: ((Settings) -> Settings) -> Unit,
     onImport: () -> Unit,
 ) {
@@ -78,6 +89,13 @@ fun SettingsScreen(
         }
     }
     val settings = data.settings
+    val year = remember { LocalDate.now(ZoneOffset.UTC).year }
+    val pagesYear = remember(data.habit.pagesByDay) { pagesThisYear(data) }
+    val monthly = settings.booksGoalPeriod == "monthly"
+    val booksDone = remember(data.books, settings.booksGoalPeriod) {
+        booksDoneIn(data, settings.booksGoalPeriod)
+    }
+    val booksGoal = settings.booksGoal.coerceAtLeast(1)
 
     LazyColumn(
         modifier = Modifier.fillMaxWidth(),
@@ -97,6 +115,130 @@ fun SettingsScreen(
         }
 
         item {
+            SectionTitle(s.t("Seu perfil"))
+            GlassCard(Modifier.fillMaxWidth(), corner = 22.dp) {
+                Column(Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                year.toString(),
+                                color = t.ink3,
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                letterSpacing = 1.2.sp,
+                            )
+                            Text(
+                                "$pagesYear",
+                                color = t.ink,
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 36.sp,
+                                letterSpacing = (-1.4).sp,
+                            )
+                            Text(s.t("páginas lidas no ano"), color = t.ink3, fontSize = 10.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            ) {
+                                FlickerFire(Modifier.size(18.dp))
+                                Text("$streak", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Text(s.t("dias seguidos"), color = t.ink3, fontSize = 9.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            s.t(if (monthly) "Meta mensal" else "Meta anual"),
+                            color = t.ink,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.weight(1f))
+                        Text("$booksDone/$booksGoal", color = t.ink2, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(t.ink.copy(alpha = .10f)),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth((booksDone.toFloat() / booksGoal).coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Brush.horizontalGradient(t.pop)),
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        s.t("{0} livros concluídos", booksDone),
+                        color = t.ink3,
+                        fontSize = 9.5.sp,
+                    )
+                }
+            }
+        }
+
+        item {
+            SectionTitle(s.t("Sua meta"))
+            GlassCard(Modifier.fillMaxWidth(), corner = 22.dp) {
+                Column(Modifier.padding(16.dp)) {
+                    Text(s.t("Meta de livros"), color = t.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        s.t("Escolha o período e quantos livros quer ler."),
+                        color = t.ink3,
+                        fontSize = 10.sp,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Pill(
+                            text = s.t("Mensal"),
+                            selected = monthly,
+                            selectedBrush = Brush.linearGradient(t.pop),
+                        ) { onUpdateSettings { it.copy(booksGoalPeriod = "monthly") } }
+                        Pill(
+                            text = s.t("Anual"),
+                            selected = !monthly,
+                            selectedBrush = Brush.linearGradient(t.pop),
+                        ) { onUpdateSettings { it.copy(booksGoalPeriod = "annual") } }
+                    }
+                    Spacer(Modifier.height(14.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                s.t(if (monthly) "Livros por mês" else "Livros por ano"),
+                                color = t.ink,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text("$booksGoal ${s.t("livros")}", color = t.ink3, fontSize = 10.sp)
+                        }
+                        StepButton(Icons.Rounded.Remove) {
+                            onUpdateSettings { it.copy(booksGoal = (it.booksGoal - 1).coerceAtLeast(1)) }
+                        }
+                        Text(
+                            "$booksGoal",
+                            color = t.ink,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.width(44.dp),
+                        )
+                        StepButton(Icons.Rounded.Add) {
+                            onUpdateSettings { it.copy(booksGoal = (it.booksGoal + 1).coerceAtMost(200)) }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
             SectionTitle(s.t("Tema do app"))
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Themes.entries.chunked(2).forEach { pair ->
@@ -104,6 +246,7 @@ fun SettingsScreen(
                         pair.forEach { (id, tints) ->
                             val names = themeNames[id] ?: (id to "")
                             ThemeCard(
+                                themeId = id,
                                 tints = tints,
                                 name = names.first,
                                 description = s.t(names.second),
@@ -224,6 +367,7 @@ private fun SectionTitle(text: String) {
 
 @Composable
 private fun ThemeCard(
+    themeId: String,
     tints: Tints,
     name: String,
     description: String,
@@ -234,36 +378,55 @@ private fun ThemeCard(
     val t = LocalTints.current
     Column(
         modifier
-            .height(118.dp)
+            .height(130.dp)
             .clip(RoundedCornerShape(18.dp))
             .background(t.card)
             .border(if (selected) 2.dp else 1.dp, if (selected) t.ink else t.line, RoundedCornerShape(18.dp))
             .pressable { onClick() }
             .padding(9.dp),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(54.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.linearGradient(tints.pop)),
-        ) {
+        CompositionLocalProvider(LocalTints provides tints) {
             Box(
                 Modifier
-                    .padding(9.dp)
-                    .size(18.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = .62f)),
-            )
-            Box(
-                Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 9.dp, bottom = 10.dp)
-                    .width(26.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(Color.White.copy(alpha = .82f)),
-            )
+                    .fillMaxWidth()
+                    .height(64.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(tints.bg),
+            ) {
+                PageAtmosphere(themeId, 0, 2, Modifier.fillMaxSize())
+                PageWear(themeId, 0, 2, Modifier.fillMaxSize())
+                Column(Modifier.fillMaxSize().padding(horizontal = 9.dp, vertical = 7.dp)) {
+                    Text(
+                        "Aa",
+                        color = tints.ink,
+                        fontFamily = themeFamily(themeId),
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(Modifier.height(5.dp))
+                    Box(Modifier.fillMaxWidth(.86f).height(1.5.dp).background(tints.ink.copy(alpha = .35f)))
+                    Spacer(Modifier.height(4.dp))
+                    Box(Modifier.fillMaxWidth(.94f).height(1.5.dp).background(tints.ink.copy(alpha = .28f)))
+                    Spacer(Modifier.height(4.dp))
+                    Box(Modifier.fillMaxWidth(.62f).height(1.5.dp).background(tints.ink.copy(alpha = .22f)))
+                }
+                Box(
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(7.dp)
+                        .size(width = 30.dp, height = 6.dp)
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(Brush.linearGradient(tints.pop)),
+                )
+                Box(
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(7.dp)
+                        .size(9.dp)
+                        .clip(CircleShape)
+                        .background(tints.rc1),
+                )
+            }
         }
         Spacer(Modifier.height(7.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -316,5 +479,26 @@ private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, on
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = t.ink, modifier = Modifier.size(16.dp))
+    }
+}
+
+private fun pagesThisYear(data: AppData): Int {
+    val year = LocalDate.now(ZoneOffset.UTC).year
+    return data.habit.pagesByDay.entries.sumOf { (key, count) ->
+        val epochDay = key.toLongOrNull() ?: return@sumOf 0
+        if (LocalDate.ofEpochDay(epochDay).year == year) count else 0
+    }
+}
+
+private fun booksDoneIn(data: AppData, period: String): Int {
+    val today = LocalDate.now(ZoneOffset.UTC)
+    return data.books.count { book ->
+        if (book.finishedAt <= 0L) return@count false
+        val finished = Instant.ofEpochMilli(book.finishedAt).atZone(ZoneOffset.UTC).toLocalDate()
+        if (period == "monthly") {
+            finished.year == today.year && finished.month == today.month
+        } else {
+            finished.year == today.year
+        }
     }
 }

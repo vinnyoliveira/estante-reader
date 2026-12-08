@@ -11,13 +11,14 @@ App Android nativa de leitura de EPUB, em **Kotlin + Jetpack Compose**. Engine i
 
 ## O que já funciona
 
-- 6 temas do Estante (Prisma, Aurora, Afterglow, OLED, Pergaminho, Revista) com gradientes e energia AI Era.
+- 6 temas com atmosfera de leitor, fonte e textura próprias (Pergaminho com papel envelhecido).
 - Estante: leque de capas, "Continuar", ticker, anel de meta/streak e prateleira 3D de lombadas.
 - Importação de EPUB (SAF) e livros-semente de domínio público.
 - Parser EPUB 2/3: OPF/spine, TOC (nav/NCX), capa, capítulos, HTML→blocos.
 - Leitor paginado **por linha** (sem os vãos de 30% do Estante), capítulo em página nova, progresso por capítulo+offset.
-- 7 estilos de leitura, 5 fontes, 3 espaçamentos, 85–200%, modo foco, índice e marcadores.
+- 5 fontes, 3 espaçamentos, 85–200%, modo foco, índice e marcadores.
 - Trechos (citação da página) com compartilhar/copiar; ritmo com barras, streak e heatmap.
+- Perfil com páginas lidas no ano e meta mensal/anual de livros.
 - Busca no Project Gutenberg (Gutendex) e importação direta.
 - Ajustes em uma tela com seções claras.
 

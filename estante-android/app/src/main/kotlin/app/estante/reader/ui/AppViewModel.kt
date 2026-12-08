@@ -93,6 +93,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
 
     fun updateSettings(transform: (Settings) -> Settings) = store.updateSettings(transform)
 
+    fun addPagesRead() = store.addPagesRead()
+
     fun removeBook(id: String) = store.removeBook(id)
 
     fun toggleMark(book: Book, chapter: Int, offset: Int, text: String): Boolean =

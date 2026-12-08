@@ -80,7 +80,11 @@ private fun sampleData(theme: String = "prisma"): AppData {
                 chapterTitle = "I — Do título",
             ),
         ),
-        habit = Habit(dailyGoalMinutes = 20, secondsByDay = mapOf(today to 1080L)),
+        habit = Habit(
+            dailyGoalMinutes = 20,
+            secondsByDay = mapOf(today to 1080L),
+            pagesByDay = mapOf(today to 342),
+        ),
         settings = Settings(theme = theme),
         progress = mapOf("1" to BookProgress(chapter = 0, offset = 120, fraction = 0.06f)),
         lastId = "1",
@@ -140,6 +144,7 @@ private fun SettingsPrismaPreview() {
     PreviewFrame("prisma") {
         SettingsScreen(
             data = sampleData("prisma"),
+            streak = 12,
             onUpdateSettings = {},
             onImport = {},
         )
@@ -152,6 +157,7 @@ private fun SettingsAfterglowPreview() {
     PreviewFrame("afterglow") {
         SettingsScreen(
             data = sampleData("afterglow"),
+            streak = 4,
             onUpdateSettings = {},
             onImport = {},
         )
@@ -235,5 +241,31 @@ private fun HomeRevistaFinalPreview() {
 private fun HomeAuroraFinalPreview() {
     PreviewFrame("aurora") {
         HomeScreen(sampleData("aurora"), 720, 7, {}, {}, {})
+    }
+}
+
+@Preview(name = "Perfil · Prisma", widthDp = 390, heightDp = 1200, showBackground = true)
+@Composable
+private fun ProfilePrismaPreview() {
+    PreviewFrame("prisma") {
+        SettingsScreen(
+            data = sampleData("prisma"),
+            streak = 12,
+            onUpdateSettings = {},
+            onImport = {},
+        )
+    }
+}
+
+@Preview(name = "Perfil · Pergaminho", widthDp = 390, heightDp = 1200, showBackground = true)
+@Composable
+private fun ProfilePergaminhoPreview() {
+    PreviewFrame("pergaminho") {
+        SettingsScreen(
+            data = sampleData("pergaminho"),
+            streak = 21,
+            onUpdateSettings = {},
+            onImport = {},
+        )
     }
 }

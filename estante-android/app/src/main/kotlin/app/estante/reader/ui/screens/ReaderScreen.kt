@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,6 +31,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -38,9 +42,11 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronLeft
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -89,8 +95,11 @@ import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.ProgressRing
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
+import app.estante.reader.ui.theme.NewsreaderFamily
+import app.estante.reader.ui.theme.ReadingFace
 import app.estante.reader.ui.theme.ReaderStyles
 import app.estante.reader.ui.theme.Spacings
+import app.estante.reader.ui.theme.Tints
 import app.estante.reader.ui.theme.faceFamily
 import androidx.compose.ui.text.TextLayoutResult
 import kotlinx.coroutines.delay
@@ -145,15 +154,19 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     var showAppearance by remember { mutableStateOf(false) }
     var showToc by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(settings.focus) }
+    var barsVisible by remember { mutableStateOf(true) }
     var sessionSeconds by remember { mutableIntStateOf(0) }
     var tocTab by remember { mutableIntStateOf(0) }
     var pageCount by remember { mutableIntStateOf(0) }
     val context = LocalContext.current
+    val appTints = LocalTints.current
     val chapter = book.chapters[chapterIndex]
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     val sweep = remember { Animatable(0f) }
     val before = remember(chapterIndex) { book.chapters.take(chapterIndex).sumOf { it.charCount } }
+    val overall = ((before + anchor).toFloat() / book.totalChars.coerceAtLeast(1)).coerceIn(0f, 1f)
+    val barsShown = !focusMode || barsVisible
     val gapPx = with(density) { (bodySize * gapEm).dp.toPx() }
     val bodyLinePx = with(density) { (bodySize * lineFactor).sp.toPx() }
 
@@ -166,6 +179,15 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
             delay(1000)
             sessionSeconds++
         }
+    }
+    LaunchedEffect(focusMode, barsVisible) {
+        if (focusMode && barsVisible) {
+            delay(4000)
+            barsVisible = false
+        }
+    }
+    LaunchedEffect(settings.mode) {
+        if (settings.mode == "scroll") pageCount = 1
     }
     LaunchedEffect(pageIndex, chapterIndex) {
         sweep.snapTo(0f)
@@ -185,14 +207,14 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
         Column(Modifier.fillMaxSize()) {
             ReaderTopBar(
                 title = chapter.title.ifBlank { s.t("Capítulo {0}", chapterIndex + 1) },
-                progress = ((before + anchor).toFloat() / book.totalChars.coerceAtLeast(1)).coerceIn(0f, 1f),
+                progress = overall,
                 ink = ink,
                 ink2 = ink2,
                 accent1 = accent1,
                 accent2 = accent2,
                 marked = data.marks.any { it.bookId == book.id && it.chapter == chapterIndex },
                 sessionSeconds = sessionSeconds,
-                visible = !focusMode,
+                visible = barsShown,
                 onBack = onBack,
                 onBookmark = {
                     val added = vm.toggleMark(book, chapterIndex, anchor, textAt(chapter.blocks, anchor, 180))
@@ -205,7 +227,28 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 onToc = { showToc = true },
             )
 
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            Box(Modifier.fillMaxWidth().height(3.dp).background(ink.copy(alpha = .07f))) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(overall)
+                        .height(3.dp)
+                        .background(Brush.horizontalGradient(listOf(accent1, accent2))),
+                )
+            }
+
+            if (settings.mode == "scroll") {
+                ScrollChapter(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    chapter = chapter,
+                    styleFor = styleFor,
+                    gap = (bodySize * gapEm).dp,
+                    onAnchor = { offset ->
+                        anchor = offset
+                        vm.setProgress(book, chapterIndex, offset)
+                    },
+                )
+            } else {
+                BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                 val widthPx = with(LocalDensity.current) { (maxWidth - 52.dp).roundToPx() }
                 val heightPx = with(LocalDensity.current) { (maxHeight - 16.dp).roundToPx() }
                 val pages = remember(chapterIndex, widthPx, heightPx, settings.face, settings.fontScale, settings.spacing, settings.style, bg) {
@@ -260,7 +303,9 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                                 chapterIndex++; anchor = 0; pageIndex = 0
                                             }
                                         }
-                                        else -> focusMode = !focusMode
+                                        else -> {
+                                            if (focusMode) barsVisible = !barsVisible else barsVisible = true
+                                        }
                                     }
                                 }
                             }
@@ -331,9 +376,10 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                     }
                 }
             }
+            }
 
             ReaderBottomBar(
-                visible = !focusMode,
+                visible = barsShown,
                 ink = ink,
                 ink2 = ink2,
                 accent1 = accent1,
@@ -357,18 +403,14 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     if (showAppearance) {
         ModalBottomSheet(
             onDismissRequest = { showAppearance = false },
-            containerColor = bg,
-            contentColor = ink,
+            containerColor = appTints.bg,
+            contentColor = appTints.ink,
         ) {
             AppearanceSheet(
                 data = data,
                 vm = vm,
-                ink = ink,
-                ink2 = ink2,
-                accent1 = accent1,
-                accent2 = accent2,
                 focusMode = focusMode,
-                onFocusChange = { focusMode = it; vm.updateSettings { c -> c.copy(focus = it) } },
+                onFocusChange = { focusMode = it; barsVisible = !it; vm.updateSettings { c -> c.copy(focus = it) } },
                 onClose = { showAppearance = false },
             )
         }
@@ -377,17 +419,14 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     if (showToc) {
         ModalBottomSheet(
             onDismissRequest = { showToc = false },
-            containerColor = bg,
-            contentColor = ink,
+            containerColor = appTints.bg,
+            contentColor = appTints.ink,
         ) {
             TocSheet(
                 book = book,
                 data = data,
                 tab = tocTab,
                 onTab = { tocTab = it },
-                ink = ink,
-                ink2 = ink2,
-                accent1 = accent1,
                 onChapter = { index ->
                     chapterIndex = index
                     anchor = 0
@@ -474,8 +513,8 @@ private fun ReaderTopBar(
             )
             Spacer(Modifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                ProgressRing(progress = progress, size = 22.dp, stroke = 2.5.dp, colors = listOf(accent1, accent2)) {
-                    Text("${(progress * 100).roundToInt()}", color = ink, fontSize = 6.sp, fontWeight = FontWeight.Bold)
+                ProgressRing(progress = progress, size = 32.dp, stroke = 3.dp, colors = listOf(accent1, accent2)) {
+                    Text("${(progress * 100).roundToInt()}", color = ink, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                 }
                 Text(formatDuration(sessionSeconds), color = ink2, fontSize = 9.sp)
             }
@@ -511,7 +550,7 @@ private fun ReaderBottomBar(
             .navigationBarsPadding()
             .height(84.dp)
             .padding(horizontal = 22.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ReaderBubble(icon = Icons.Rounded.ChevronLeft, label = LocalStrings.current.t("Página anterior"), enabled = prevEnabled, ink = ink, onClick = onPrev)
@@ -548,10 +587,6 @@ private fun ReaderBubble(
 private fun AppearanceSheet(
     data: AppData,
     vm: AppViewModel,
-    ink: Color,
-    ink2: Color,
-    accent1: Color,
-    accent2: Color,
     focusMode: Boolean,
     onFocusChange: (Boolean) -> Unit,
     onClose: () -> Unit,
@@ -559,72 +594,126 @@ private fun AppearanceSheet(
     val s = LocalStrings.current
     val t = LocalTints.current
     val settings = data.settings
-    Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding()) {
+    Column(
+        Modifier
+            .padding(horizontal = 20.dp)
+            .navigationBarsPadding()
+            .verticalScroll(rememberScrollState()),
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.t("Aparência"), color = ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, s.t("Fechar"), tint = ink2) }
+            Text(
+                s.t("Aparência"),
+                color = t.ink,
+                fontFamily = NewsreaderFamily,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, s.t("Fechar"), tint = t.ink2) }
         }
-        Spacer(Modifier.height(8.dp))
-        SectionLabel(s.t("Tamanho do texto"), ink2)
+        Spacer(Modifier.height(6.dp))
+        SectionLabel(s.t("Virada de página"), t.ink3)
+        PageModeSegmented(settings.mode, t) { mode -> vm.updateSettings { it.copy(mode = mode) } }
+        Spacer(Modifier.height(18.dp))
+        SectionLabel(s.t("Tamanho do texto"), t.ink3)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            StepperButton("A−", ink, ink2, accent1) {
-                vm.updateSettings { it.copy(fontScale = (it.fontScale - .1f).coerceAtLeast(.85f)) }
-            }
-            Text("${(settings.fontScale * 100).roundToInt()}%", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(58.dp), textAlign = TextAlign.Center)
-            StepperButton("A+", ink, ink2, accent1) {
-                vm.updateSettings { it.copy(fontScale = (it.fontScale + .1f).coerceAtMost(2f)) }
-            }
+            StepperButton("A−") { vm.updateSettings { it.copy(fontScale = (it.fontScale - .1f).coerceAtLeast(.85f)) } }
+            Text(
+                "${(settings.fontScale * 100).roundToInt()}%",
+                color = t.ink,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(58.dp),
+                textAlign = TextAlign.Center,
+            )
+            StepperButton("A+") { vm.updateSettings { it.copy(fontScale = (it.fontScale + .1f).coerceAtMost(2f)) } }
         }
-        Spacer(Modifier.height(16.dp))
-        SectionLabel(s.t("Fonte"), ink2)
+        Spacer(Modifier.height(18.dp))
+        SectionLabel(s.t("Fonte"), t.ink3)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            app.estante.reader.ui.theme.ReadingFace.entries.forEach { face ->
-                Chip(
-                    text = face.label,
-                    selected = settings.face == face.id,
-                    ink = ink,
-                    ink2 = ink2,
-                    accent1 = accent1,
-                    accent2 = accent2,
-                ) { vm.updateSettings { it.copy(face = face.id) } }
+            ReadingFace.entries.forEach { face ->
+                Chip(text = face.label, selected = settings.face == face.id) {
+                    vm.updateSettings { it.copy(face = face.id) }
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        SectionLabel(s.t("Estilo de leitura"), ink2)
+        Spacer(Modifier.height(18.dp))
+        SectionLabel(s.t("Estilo de leitura"), t.ink3)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             ReaderStyles.forEach { style ->
-                StyleChip(style = style, selected = settings.style == style.id, ink = ink, ink2 = ink2, accent1 = accent1) {
+                StyleChip(style = style, selected = settings.style == style.id) {
                     vm.updateSettings { it.copy(style = style.id) }
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        SectionLabel(s.t("Espaçamento"), ink2)
+        Spacer(Modifier.height(18.dp))
+        SectionLabel(s.t("Espaçamento"), t.ink3)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Spacings.forEach { spacing ->
-                Chip(
-                    text = spacing.second,
-                    selected = settings.spacing == spacing.first,
-                    ink = ink,
-                    ink2 = ink2,
-                    accent1 = accent1,
-                    accent2 = accent2,
-                ) { vm.updateSettings { it.copy(spacing = spacing.first) } }
+                Chip(text = spacing.second, selected = settings.spacing == spacing.first) {
+                    vm.updateSettings { it.copy(spacing = spacing.first) }
+                }
             }
         }
-        Spacer(Modifier.height(16.dp))
+        Spacer(Modifier.height(18.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(s.t("Modo foco"), color = ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Text(s.t("Tela cheia · toque no meio para ver os menus"), color = ink2, fontSize = 10.sp)
+                Text(s.t("Modo foco"), color = t.ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(s.t("Tela cheia · toque no meio para ver os menus"), color = t.ink3, fontSize = 10.sp)
             }
             Switch(
                 checked = focusMode,
                 onCheckedChange = onFocusChange,
-                colors = SwitchDefaults.colors(checkedTrackColor = accent1, checkedThumbColor = Color.White),
+                colors = SwitchDefaults.colors(
+                    checkedTrackColor = t.rc1,
+                    checkedThumbColor = Color.White,
+                    uncheckedTrackColor = t.card2,
+                    uncheckedBorderColor = t.line,
+                ),
             )
         }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(26.dp))
+    }
+}
+
+@Composable
+private fun PageModeSegmented(mode: String, t: Tints, onMode: (String) -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(48.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(t.card2)
+            .border(1.dp, t.line, RoundedCornerShape(24.dp))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Segment("Página", Icons.Rounded.CropPortrait, mode == "page", Modifier.weight(1f), t) { onMode("page") }
+        Segment("Rolagem", Icons.Rounded.SwipeVertical, mode == "scroll", Modifier.weight(1f), t) { onMode("scroll") }
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.RowScope.Segment(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    selected: Boolean,
+    modifier: Modifier,
+    t: Tints,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier
+            .fillMaxHeight()
+            .clip(RoundedCornerShape(20.dp))
+            .background(if (selected) Brush.linearGradient(t.pop) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
+            .pressable { onClick() },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(icon, null, tint = if (selected) t.onPop else t.ink2, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(label, color = if (selected) t.onPop else t.ink2, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -635,9 +724,6 @@ private fun TocSheet(
     data: AppData,
     tab: Int,
     onTab: (Int) -> Unit,
-    ink: Color,
-    ink2: Color,
-    accent1: Color,
     onChapter: (Int) -> Unit,
     onDeleteMark: (String) -> Unit,
     onClose: () -> Unit,
@@ -646,12 +732,19 @@ private fun TocSheet(
     val t = LocalTints.current
     Column(Modifier.padding(horizontal = 20.dp).navigationBarsPadding()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(s.t("Índice"), color = ink, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, s.t("Fechar"), tint = ink2) }
+            Text(
+                s.t("Índice"),
+                color = t.ink,
+                fontFamily = NewsreaderFamily,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            IconButton(onClick = onClose) { Icon(Icons.Rounded.Close, s.t("Fechar"), tint = t.ink2) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(s.t("Capítulos"), tab == 0, ink, ink2, accent1, accent1) { onTab(0) }
-            Chip(s.t("Marcadores"), tab == 1, ink, ink2, accent1, accent1) { onTab(1) }
+            Chip(s.t("Capítulos"), tab == 0) { onTab(0) }
+            Chip(s.t("Marcadores"), tab == 1) { onTab(1) }
         }
         Spacer(Modifier.height(10.dp))
         if (tab == 0) {
@@ -668,14 +761,14 @@ private fun TocSheet(
                     ) {
                         Text(
                             chapter.title.ifBlank { s.t("Capítulo {0}", index + 1) },
-                            color = ink,
+                            color = t.ink,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.weight(1f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text("${index + 1}", color = ink2, fontSize = 10.sp)
+                        Text("${index + 1}", color = t.ink3, fontSize = 10.sp)
                     }
                 }
             }
@@ -683,7 +776,7 @@ private fun TocSheet(
             val marks = data.marks.filter { it.bookId == book.id }
             if (marks.isEmpty()) {
                 Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
-                    Text(s.t("Nenhum marcador neste livro"), color = ink2, fontSize = 12.sp)
+                    Text(s.t("Nenhum marcador neste livro"), color = t.ink3, fontSize = 12.sp)
                 }
             } else {
                 LazyColumn(Modifier.height(420.dp)) {
@@ -693,11 +786,11 @@ private fun TocSheet(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Column(Modifier.weight(1f)) {
-                                Text(mark.text, color = ink, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(book.chapters.getOrNull(mark.chapter)?.title.orEmpty(), color = ink2, fontSize = 9.sp)
+                                Text(mark.text, color = t.ink, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(book.chapters.getOrNull(mark.chapter)?.title.orEmpty(), color = t.ink3, fontSize = 9.sp)
                             }
                             IconButton(onClick = { onDeleteMark(mark.id) }) {
-                                Icon(Icons.Rounded.Delete, s.t("Remover"), tint = ink2, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Delete, s.t("Remover"), tint = t.ink3, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -724,25 +817,21 @@ private fun SectionLabel(text: String, color: Color) {
 private fun Chip(
     text: String,
     selected: Boolean,
-    ink: Color,
-    ink2: Color,
-    accent1: Color,
-    accent2: Color,
     onClick: () -> Unit,
 ) {
-    val onAccent = if (app.estante.reader.ui.components.isDark(accent1)) Color.White else Color(0xFF16130F)
+    val t = LocalTints.current
     Row(
         Modifier
             .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Brush.linearGradient(listOf(accent1, accent2)) else Brush.linearGradient(listOf(ink.copy(alpha = .05f), ink.copy(alpha = .05f))))
-            .border(1.dp, if (selected) Color.Transparent else ink.copy(alpha = .12f), RoundedCornerShape(16.dp))
+            .background(t.card)
+            .border(if (selected) 2.dp else 1.dp, if (selected) t.ink else t.line, RoundedCornerShape(16.dp))
             .pressable { onClick() }
-            .padding(horizontal = 13.dp, vertical = 9.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        if (selected) Icon(Icons.Rounded.Check, null, tint = onAccent, modifier = Modifier.size(13.dp))
-        Text(text, color = if (selected) onAccent else ink2, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        if (selected) Icon(Icons.Rounded.Check, null, tint = t.rc1, modifier = Modifier.size(13.dp))
+        Text(text, color = t.ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -750,51 +839,88 @@ private fun Chip(
 private fun StyleChip(
     style: app.estante.reader.ui.theme.ReaderStyle,
     selected: Boolean,
-    ink: Color,
-    ink2: Color,
-    accent1: Color,
     onClick: () -> Unit,
 ) {
     val t = LocalTints.current
     val swatchBg = style.bg ?: t.bg
     val swatchInk = style.ink ?: t.ink
-    val onAccent = if (app.estante.reader.ui.components.isDark(accent1)) Color.White else Color(0xFF16130F)
-    Row(
+    Column(
         Modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (selected) Brush.linearGradient(listOf(accent1, t.rc2)) else Brush.linearGradient(listOf(ink.copy(alpha = .05f), ink.copy(alpha = .05f))))
-            .border(1.dp, if (selected) Color.Transparent else ink.copy(alpha = .12f), RoundedCornerShape(16.dp))
+            .width(86.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(t.card)
+            .border(if (selected) 2.dp else 1.dp, if (selected) t.ink else t.line, RoundedCornerShape(14.dp))
             .pressable { onClick() }
-            .padding(horizontal = 8.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+            .padding(6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(
             Modifier
-                .size(width = 26.dp, height = 22.dp)
-                .clip(RoundedCornerShape(7.dp))
+                .fillMaxWidth()
+                .height(30.dp)
+                .clip(RoundedCornerShape(8.dp))
                 .background(swatchBg)
-                .border(1.dp, ink.copy(alpha = .12f), RoundedCornerShape(7.dp)),
+                .border(1.dp, t.line, RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Text("Aa", color = swatchInk, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Text("Aa", color = swatchInk, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         }
-        Text(style.label, color = if (selected) onAccent else ink2, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(5.dp))
+        Text(
+            style.label,
+            color = t.ink2,
+            fontSize = 8.5.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 
 @Composable
-private fun StepperButton(label: String, ink: Color, ink2: Color, accent: Color, onClick: () -> Unit) {
+private fun StepperButton(label: String, onClick: () -> Unit) {
+    val t = LocalTints.current
     Box(
         Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .background(ink.copy(alpha = .05f))
-            .border(1.dp, ink.copy(alpha = .12f), CircleShape)
+            .background(t.card)
+            .border(1.dp, t.line, CircleShape)
             .pressable { onClick() },
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+        Text(label, color = t.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun ScrollChapter(
+    modifier: Modifier = Modifier,
+    chapter: app.estante.reader.model.Chapter,
+    styleFor: (BlockType) -> TextStyle,
+    gap: androidx.compose.ui.unit.Dp,
+    onAnchor: (Int) -> Unit,
+) {
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+    LazyColumn(
+        state = listState,
+        modifier = modifier.padding(horizontal = 26.dp, vertical = 8.dp),
+    ) {
+        itemsIndexed(chapter.blocks) { index, block ->
+            Text(
+                text = block.text,
+                style = styleFor(block.type),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (index < chapter.blocks.lastIndex) {
+                Spacer(Modifier.height(gap))
+            }
+        }
+    }
+    LaunchedEffect(listState.firstVisibleItemIndex, listState.isScrollInProgress) {
+        if (!listState.isScrollInProgress) {
+            val offset = chapter.blocks.take(listState.firstVisibleItemIndex).sumOf { it.text.length }
+            onAnchor(offset)
+        }
     }
 }
 

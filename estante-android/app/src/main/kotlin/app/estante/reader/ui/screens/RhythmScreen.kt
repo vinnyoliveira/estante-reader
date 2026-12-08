@@ -1,6 +1,7 @@
 package app.estante.reader.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -60,10 +63,36 @@ fun RhythmScreen(data: AppData, vm: AppViewModel) {
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Text(s.t("Seu ritmo"), color = t.ink, fontSize = 28.sp, fontWeight = FontWeight.Bold, lineHeight = 30.sp, letterSpacing = (-1.1).sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    s.t("Seu ritmo"),
+                    color = t.ink,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.Bold,
+                    lineHeight = 30.sp,
+                    letterSpacing = (-1.1).sp,
+                    modifier = Modifier.weight(1f),
+                )
+                val monthKey = listOf(
+                    "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
+                    "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro",
+                )[today.monthValue - 1]
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(t.card)
+                        .border(1.dp, t.glassLine, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 11.dp, vertical = 6.dp),
+                ) {
+                    Text(s.t(monthKey), color = t.ink2, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.Bottom) {
-                GradientText("$weekMinutes", style = androidx.compose.ui.text.TextStyle(fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp))
+                val hours = weekMinutes / 60
+                val mins = weekMinutes % 60
+                val big = if (hours > 0) "${hours}h ${mins}m" else "${mins}m"
+                GradientText(big, style = androidx.compose.ui.text.TextStyle(fontSize = 44.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp))
                 Text(" ${s.t("lidos nesta semana")}", color = t.ink2, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
             }
         }
@@ -77,23 +106,37 @@ fun RhythmScreen(data: AppData, vm: AppViewModel) {
                     ) {
                         days.forEachIndexed { index, day ->
                             val value = values[index]
-                            val ratio = (value.toFloat() / maxValue).coerceIn(.04f, 1f)
+                            val ratio = (value.toFloat() / maxValue).let { if (value > 0) it.coerceIn(.05f, 1f) else 0f }
                             val isToday = day == today
                             Column(
                                 Modifier.weight(1f),
                                 horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Bottom,
                             ) {
                                 Box(
                                     Modifier
-                                        .fillMaxWidth()
-                                        .height((112 * ratio).dp)
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .background(
-                                            if (isToday) Brush.verticalGradient(t.pop)
-                                            else Brush.verticalGradient(listOf(t.rc2.copy(alpha = .55f), t.rc2.copy(alpha = .22f))),
-                                        ),
-                                )
+                                        .weight(1f)
+                                        .fillMaxWidth(),
+                                    contentAlignment = Alignment.BottomCenter,
+                                ) {
+                                    Box(
+                                        Modifier
+                                            .fillMaxSize()
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(t.card2),
+                                    )
+                                    Box(
+                                        Modifier
+                                            .fillMaxWidth()
+                                            .fillMaxHeight(ratio)
+                                            .clip(RoundedCornerShape(9.dp))
+                                            .background(
+                                                if (isToday) Brush.verticalGradient(t.pop)
+                                                else Brush.verticalGradient(
+                                                    listOf(t.b2.copy(alpha = .62f), t.b1.copy(alpha = .42f)),
+                                                ),
+                                            ),
+                                    )
+                                }
                                 Spacer(Modifier.height(5.dp))
                                 Text(
                                     formatter.format(day).uppercase(),
@@ -108,10 +151,12 @@ fun RhythmScreen(data: AppData, vm: AppViewModel) {
             }
         }
         item {
+            val best = remember(data.habit.secondsByDay) { bestStreak(data) }
+            val avg = (weekMinutes / 7)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatCard("${vm.streak()}", s.t("Sequência"), Modifier.weight(1f))
-                StatCard("${todayMinutes}", s.t("Hoje"), Modifier.weight(1f))
-                StatCard("${data.quotes.size}", s.t("Trechos"), Modifier.weight(1f))
+                StatCard("${vm.streak()} ${s.t("dias")}", s.t("Sequência"), s.t("recorde: {0}", best), Modifier.weight(1f))
+                StatCard("$avg ${s.t("min")}", s.t("Média"), s.t("por dia"), Modifier.weight(1f))
+                StatCard("${data.quotes.size}", s.t("Trechos"), s.t("salvos"), Modifier.weight(1f))
             }
         }
         item {
@@ -128,20 +173,22 @@ fun RhythmScreen(data: AppData, vm: AppViewModel) {
                         data.habit.secondsByDay[d] ?: 0L
                     }
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                        cells.chunked(10).forEach { row ->
+                        cells.chunked(10).forEachIndexed { rowIndex, row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                row.forEach { seconds ->
+                                row.forEachIndexed { colIndex, seconds ->
                                     val level = when {
                                         seconds <= 0 -> 0
                                         seconds >= goal -> 3
                                         seconds >= goal / 2 -> 2
                                         else -> 1
                                     }
+                                    val isTodayCell = rowIndex * 10 + colIndex == cells.lastIndex
+                                    val shape = RoundedCornerShape(5.dp)
                                     Box(
                                         Modifier
                                             .weight(1f)
                                             .height(22.dp)
-                                            .clip(RoundedCornerShape(5.dp))
+                                            .clip(shape)
                                             .background(
                                                 listOf(
                                                     t.ink.copy(alpha = .10f),
@@ -149,7 +196,8 @@ fun RhythmScreen(data: AppData, vm: AppViewModel) {
                                                     t.ink.copy(alpha = .55f),
                                                     t.ink.copy(alpha = .85f),
                                                 )[level],
-                                            ),
+                                            )
+                                            .border(if (isTodayCell) 1.5.dp else 0.dp, t.ink, shape),
                                     )
                                 }
                             }
@@ -185,14 +233,34 @@ fun RhythmScreen(data: AppData, vm: AppViewModel) {
 }
 
 @Composable
-private fun StatCard(value: String, label: String, modifier: Modifier = Modifier) {
+private fun StatCard(value: String, label: String, sub: String, modifier: Modifier = Modifier) {
     val t = LocalTints.current
     GlassCard(modifier, corner = 20.dp) {
         Column(Modifier.padding(12.dp)) {
-            Text(value, color = t.ink, fontSize = 22.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.6).sp)
-            Text(label, color = t.ink3, fontSize = 9.sp)
+            Text(label.uppercase(), color = t.ink3, fontSize = 7.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+            Spacer(Modifier.height(3.dp))
+            Text(value, color = t.ink, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.4).sp, maxLines = 1)
+            Text(sub, color = t.ink3, fontSize = 8.5.sp, maxLines = 1)
         }
     }
+}
+
+private fun bestStreak(data: AppData): Int {
+    val goal = data.settings.goal * 60L
+    val days = data.habit.secondsByDay
+        .filterValues { it >= goal }
+        .keys
+        .mapNotNull { it.toLongOrNull() }
+        .sorted()
+    var best = 0
+    var current = 0
+    var previous: Long? = null
+    for (day in days) {
+        current = if (previous != null && day == previous + 1) current + 1 else 1
+        if (current > best) best = current
+        previous = day
+    }
+    return best
 }
 
 private fun daysOnGoal(data: AppData, span: Int): Int {

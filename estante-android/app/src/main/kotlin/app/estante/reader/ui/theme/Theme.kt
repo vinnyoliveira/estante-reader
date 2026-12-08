@@ -1,5 +1,6 @@
 package app.estante.reader.ui.theme
 
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
@@ -7,6 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 
 val LocalTints = staticCompositionLocalOf { Prisma }
 
@@ -61,7 +64,16 @@ fun EstanteTheme(themeId: String = "prisma", content: @Composable () -> Unit) {
         MaterialTheme(
             colorScheme = schemeFor(tints),
             typography = Typography,
-            content = content,
-        )
+        ) {
+            CompositionLocalProvider(
+                LocalTextStyle provides TextStyle(
+                    fontFamily = UiFont,
+                    color = tints.ink,
+                    fontSize = 14.sp,
+                    lineHeight = 20.sp,
+                ),
+                content = content,
+            )
+        }
     }
 }

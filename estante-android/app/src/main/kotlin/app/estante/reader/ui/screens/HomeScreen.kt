@@ -27,11 +27,13 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.LocalFireDepartment
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.TravelExplore
+import androidx.compose.material.icons.rounded.ViewWeek
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,11 +80,11 @@ import kotlin.math.roundToInt
 @Composable
 fun HomeScreen(
     data: AppData,
-    vm: AppViewModel,
+    todaySeconds: Long,
+    streak: Int,
     onOpenBook: (Book) -> Unit,
     onSearch: () -> Unit,
-    onOpenSettings: () -> Unit,
-    onImport: () -> Unit,
+    onRemoveBook: (String) -> Unit,
 ) {
     val t = LocalTints.current
     val s = LocalStrings.current
@@ -94,12 +97,12 @@ fun HomeScreen(
     val continueBook = data.lastId?.let { id -> books.firstOrNull { it.id == id } }
         ?: books.firstOrNull { data.fractionOf(it.id) in 0.01f..0.9f }
         ?: books.firstOrNull()
-    val todayMinutes = (vm.todaySeconds() / 60).toInt()
+    val todayMinutes = (todaySeconds / 60).toInt()
     val goal = data.settings.goal
-    val progress = (vm.todaySeconds().toFloat() / (goal * 60f)).coerceIn(0f, 1f)
-    val streak = vm.streak()
+    val progress = (todaySeconds.toFloat() / (goal * 60f)).coerceIn(0f, 1f)
     var detailsBook by remember { mutableStateOf<Book?>(null) }
     var confirmRemove by remember { mutableStateOf(false) }
+    var shelfMode by rememberSaveable { mutableStateOf("covers") }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
 
@@ -119,13 +122,15 @@ fun HomeScreen(
                             .clip(RoundedCornerShape(18.dp))
                             .background(t.card)
                             .border(1.dp, t.glassLine, RoundedCornerShape(18.dp))
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .padding(horizontal = 11.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(Icons.Rounded.LocalFireDepartment, null, tint = Color(0xFFFF8C28), modifier = Modifier.size(19.dp))
-                        Text("$streak", color = t.ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(s.t("seguidos"), color = t.ink3, fontSize = 9.sp)
+                        Column {
+                            Text("$streak ${s.t("dias")}", color = t.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                            Text(s.t("seguidos").uppercase(), color = t.ink3, fontSize = 7.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp)
+                        }
                     }
                 }
                 Spacer(Modifier.height(6.dp))
@@ -139,7 +144,7 @@ fun HomeScreen(
 
             item {
                 if (books.isNotEmpty()) {
-                    Fan(books.take(3), onOpenBook)
+                    Fan(books.take(3), data, onOpenBook)
                 } else {
                     Box(Modifier.fillMaxWidth().height(140.dp), contentAlignment = Alignment.Center) {
                         EmptyNote(s.t("Nenhum livro na estante. Importe um EPUB ou busque um clássico."))
@@ -208,6 +213,22 @@ fun HomeScreen(
                     Spacer(Modifier.width(8.dp))
                     Text("${books.size}", color = t.ink3, fontSize = 11.sp)
                     Spacer(Modifier.weight(1f))
+                    IconButton(onClick = { shelfMode = "covers" }) {
+                        Icon(
+                            Icons.Rounded.GridView,
+                            s.t("Ver capas"),
+                            tint = if (shelfMode == "covers") t.ink else t.ink3,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
+                    IconButton(onClick = { shelfMode = "spines" }) {
+                        Icon(
+                            Icons.Rounded.ViewWeek,
+                            s.t("Ver lombadas"),
+                            tint = if (shelfMode == "spines") t.ink else t.ink3,
+                            modifier = Modifier.size(19.dp),
+                        )
+                    }
                     IconButton(onClick = onSearch) {
                         Icon(Icons.Rounded.Search, s.t("Buscar livros"), tint = t.ink2, modifier = Modifier.size(21.dp))
                     }
@@ -215,6 +236,13 @@ fun HomeScreen(
                 Spacer(Modifier.height(10.dp))
                 if (books.isEmpty()) {
                     EmptyNote(s.t("Sua estante está vazia. Toque em + para importar um EPUB."))
+                } else if (shelfMode == "covers") {
+                    ShelfCovers(
+                        books = books,
+                        data = data,
+                        onOpen = onOpenBook,
+                        onDetails = { book -> detailsBook = book; confirmRemove = false },
+                    )
                 } else {
                     Shelf3D(
                         books = books,
@@ -225,19 +253,6 @@ fun HomeScreen(
                 }
                 Spacer(Modifier.height(20.dp))
             }
-        }
-
-        Box(
-            Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 20.dp, bottom = 14.dp)
-                .size(54.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(t.pop))
-                .pressable { onImport() },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Rounded.Add, s.t("Importar EPUB do armazenamento"), tint = t.onPop, modifier = Modifier.size(24.dp))
         }
     }
 
@@ -269,7 +284,7 @@ fun HomeScreen(
                     }
                 },
                 onRemove = {
-                    vm.removeBook(book.id)
+                    onRemoveBook(book.id)
                     detailsBook = null
                 },
                 onDismiss = { detailsBook = null },
@@ -279,24 +294,24 @@ fun HomeScreen(
 }
 
 @Composable
-private fun Fan(books: List<Book>, onOpen: (Book) -> Unit) {
+private fun Fan(books: List<Book>, data: AppData, onOpen: (Book) -> Unit) {
     val t = LocalTints.current
     Box(Modifier.fillMaxWidth().height(184.dp)) {
         if (books.isNotEmpty()) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 4.dp, y = 10.dp).graphicsLayer { rotationZ = -8f }) {
-                BookCover(books[0], width = 98.dp, height = 146.dp)
+            Box(Modifier.align(Alignment.CenterStart).offset(x = 4.dp, y = 10.dp).graphicsLayer { rotationZ = -8f }.pressable { onOpen(books[0]) }) {
+                BookCover(books[0], width = 98.dp, height = 146.dp, progress = data.fractionOf(books[0].id))
             }
         }
         if (books.size > 1) {
             Box(Modifier.align(Alignment.CenterStart).offset(x = 64.dp, y = 0.dp).graphicsLayer { rotationZ = 3f }) {
                 Box(Modifier.pressable { onOpen(books[1]) }) {
-                    BookCover(books[1], width = 106.dp, height = 156.dp)
+                    BookCover(books[1], width = 106.dp, height = 156.dp, progress = data.fractionOf(books[1].id))
                 }
             }
         }
         if (books.size > 2) {
-            Box(Modifier.align(Alignment.CenterStart).offset(x = 138.dp, y = 14.dp).graphicsLayer { rotationZ = -3f }) {
-                BookCover(books[2], width = 88.dp, height = 136.dp)
+            Box(Modifier.align(Alignment.CenterStart).offset(x = 138.dp, y = 14.dp).graphicsLayer { rotationZ = -3f }.pressable { onOpen(books[2]) }) {
+                BookCover(books[2], width = 88.dp, height = 136.dp, progress = data.fractionOf(books[2].id))
             }
         }
         Box(
@@ -337,7 +352,7 @@ private fun ContinueCard(book: Book, fraction: Float, onOpen: (Book) -> Unit) {
     ) {
         BookCover(book, width = 54.dp, height = 60.dp, radius = 14.dp, showTitle = false)
         Column(Modifier.weight(1f)) {
-            Text(s.t("Continuar"), color = t.onPop.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
+            Text(s.t("Continuar").uppercase(), color = t.onPop.copy(alpha = .72f), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.4.sp)
             Text(book.title, color = t.onPop, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 "${(fraction * 100).roundToInt()}% · ${book.author}",
@@ -352,6 +367,52 @@ private fun ContinueCard(book: Book, fraction: Float, onOpen: (Book) -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Icon(Icons.Rounded.PlayArrow, s.t("Retomar leitura de {0}", book.title), tint = Color(0xFF1A1226), modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShelfCovers(
+    books: List<Book>,
+    data: AppData,
+    onOpen: (Book) -> Unit,
+    onDetails: (Book) -> Unit,
+) {
+    val t = LocalTints.current
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+        items(books, key = { it.id }) { book ->
+            Column(
+                Modifier
+                    .width(96.dp)
+                    .combinedClickable(
+                        onClick = { onOpen(book) },
+                        onLongClick = { onDetails(book) },
+                    ),
+            ) {
+                BookCover(
+                    book = book,
+                    width = 96.dp,
+                    height = 134.dp,
+                    progress = data.fractionOf(book.id),
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    book.title,
+                    color = t.ink,
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    book.author,
+                    color = t.ink3,
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

@@ -2,6 +2,29 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.1] — 2026-12-08
+
+### Corrigido
+
+- **Fundo do app agora pinta o tema**: temas escuros não mostram mais texto claro sobre branco.
+- **Energia AI Era** reduzida a dois brilhos suaves + arco discreto no canto; não cruza mais o conteúdo.
+- **Sombras** dos cartões suavizadas (2dp) no lugar dos blocos cinza.
+- **Grade de temas** com prévia em gradiente, altura fixa e seleção por contorno.
+- **Ajustes** sem a seção de leitura duplicada; os controles de leitura ficam no leitor (Aa).
+- **Folha Aa** no tema do app, com segmento Página/Rolagem, chips de contorno e swatches de estilo.
+- **Modo foco**: barras somem após 4s e voltam com toque no meio; não ficam presas escondidas.
+- **Barra inferior do leitor** centralizada e barra de progresso no topo.
+- **Estante "Na estante"** volta a usar capas, com alternância para lombadas 3D.
+- **Ritmo**: barras com trilho e gradiente, chip do mês, estatísticas com legenda e heatmap com "hoje".
+- **Trechos**: cabeçalho, abas, leque de cartões e ações de compartilhar/copiar.
+- **FAB de importação** global em Home, Trechos, Ritmo e Ajustes.
+
+### Adicionado
+
+- Modo de leitura contínua (**Rolagem**) além de Página.
+- Alternância **Capas / Lombadas** na estante.
+- Previews Compose de Home e Ajustes (Prisma e Afterglow).
+
 ## [0.1.0] — 2026-12-08
 
 Primeira versão Android nativa (Kotlin + Jetpack Compose). Substitui o plano anterior de Flutter/iOS.

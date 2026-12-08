@@ -65,6 +65,7 @@ import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.NewsreaderFamily
 import kotlinx.coroutines.delay
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @Composable
 fun EnergyBackground(modifier: Modifier = Modifier) {
@@ -88,45 +89,49 @@ fun EnergyBackground(modifier: Modifier = Modifier) {
         label = "spin",
     )
     Canvas(modifier.fillMaxSize()) {
-        val cx = size.width * t.enX
-        val cy = size.height * (if (t.enY < 0f) 1f + t.enY else t.enY)
-        val radius = t.enW.dp.toPx() * (0.9f + drift * 0.16f)
+        val w = size.width
+        val h = size.height
+        val r1 = t.enW.dp.toPx() * (0.58f + drift * 0.05f)
+        val c1 = Offset(w * t.enX, h * t.enY)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(t.enG1, Color.Transparent),
-                center = Offset(cx, cy),
-                radius = radius,
+                center = c1,
+                radius = r1,
             ),
-            radius = radius,
-            center = Offset(cx, cy),
+            radius = r1,
+            center = c1,
         )
-        val r2 = radius * 0.72f
+        val r2 = r1 * 0.68f
+        val c2 = Offset(w * 0.24f, h * 1.04f)
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(t.enG2, Color.Transparent),
-                center = Offset(size.width * 0.28f, size.height),
+                center = c2,
                 radius = r2,
             ),
             radius = r2,
-            center = Offset(size.width * 0.28f, size.height),
+            center = c2,
         )
+        // Anel de energia: só nos temas que pedem, como um arco discreto no canto.
         if (t.enRing > 0f) {
-            val stroke = 1.4.dp.toPx()
+            val ringR = minOf(w, h) * 0.34f
+            val ringCenter = Offset(w * 1.04f, h * 0.02f)
             drawArc(
                 brush = Brush.sweepGradient(
-                    colors = listOf(
+                    listOf(
                         Color.Transparent,
-                        t.enC1.copy(alpha = t.enRing),
-                        t.enC2.copy(alpha = t.enRing),
+                        t.enC1.copy(alpha = t.enRing * 0.55f),
+                        t.enC2.copy(alpha = t.enRing * 0.55f),
                         Color.Transparent,
                     ),
                 ),
-                startAngle = spin,
-                sweepAngle = 290f,
+                startAngle = 105f + spin,
+                sweepAngle = 110f,
                 useCenter = false,
-                topLeft = Offset(size.width * 0.18f, size.height * 0.06f),
-                size = Size(size.width * 0.64f, size.height * 0.64f),
-                style = Stroke(width = stroke),
+                topLeft = Offset(ringCenter.x - ringR, ringCenter.y - ringR),
+                size = Size(ringR * 2f, ringR * 2f),
+                style = Stroke(width = 1.1.dp.toPx()),
             )
         }
     }
@@ -141,9 +146,10 @@ fun GlassCard(
 ) {
     val t = LocalTints.current
     val shape = RoundedCornerShape(corner)
+    val lowShadow = t.shadow.copy(alpha = t.shadow.alpha.coerceAtMost(0.14f))
     Box(
         modifier = modifier
-            .shadow(14.dp, shape, ambientColor = t.shadow, spotColor = t.shadow)
+            .shadow(2.dp, shape, ambientColor = lowShadow, spotColor = lowShadow)
             .clip(shape)
             .background(color)
             .border(1.dp, t.glassLine, shape),
@@ -228,6 +234,7 @@ fun BookCover(
     height: Dp = 134.dp,
     radius: Dp = 13.dp,
     showTitle: Boolean = true,
+    progress: Float = 0f,
 ) {
     val shape = RoundedCornerShape(topStart = 5.dp, bottomStart = 5.dp, topEnd = radius, bottomEnd = radius)
     val bitmap = remember(book.coverPath) {
@@ -236,10 +243,11 @@ fun BookCover(
         }
     }
     val t = LocalTints.current
+    val lowShadow = t.shadow.copy(alpha = t.shadow.alpha.coerceAtMost(0.20f))
     Box(
         modifier
             .size(width, height)
-            .shadow(12.dp, shape, ambientColor = t.shadow, spotColor = t.shadow)
+            .shadow(3.dp, shape, ambientColor = lowShadow, spotColor = lowShadow)
             .clip(shape)
             .background(Brush.linearGradient(listOf(Color(book.c1), Color(book.c2)))),
     ) {
@@ -289,6 +297,24 @@ fun BookCover(
                 }
             }
         }
+        if (progress > 0f || showTitle) {
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .fillMaxWidth(progress.coerceIn(0f, 1f))
+                    .height(3.dp)
+                    .background(Color.White.copy(alpha = .72f)),
+            )
+            Text(
+                "${(progress * 100).roundToInt()}%",
+                color = Color.White.copy(alpha = .85f),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(start = 8.dp, top = 8.dp),
+            )
+        }
         // Lombada
         Box(
             Modifier
@@ -335,8 +361,8 @@ fun MarqueeTicker(items: List<String>, modifier: Modifier = Modifier) {
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(12.dp))
-            .background(t.card2)
-            .border(1.dp, t.line, RoundedCornerShape(12.dp))
+            .background(t.card)
+            .border(1.dp, t.glassLine, RoundedCornerShape(12.dp))
             .clipToBounds()
             .padding(vertical = 9.dp),
     ) {

@@ -4,7 +4,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 
 > Offline-first, sem conta, sem nuvem. Seus livros, progresso, trechos e hábito ficam no aparelho.
 
-**Baixar:** [APK da versão 0.1.0](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
+**Baixar:** [APK da versão 0.1.1](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
 
 [![Build APK](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/vinnyoliveira/estante-reader)](https://github.com/vinnyoliveira/estante-reader/releases/latest)
@@ -20,7 +20,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 
 ### Estante e biblioteca
 - **Estante visual** com capas em leque, card **Continuar**, ticker de hábito e anel de meta diária.
-- **Prateleira 3D de lombadas**: espessura calculada pelo número de páginas (`clamp(ln(páginas/40)*2.4+2.5, 3, 14)`), progresso na base e abertura por toque.
+- **Prateleira 3D de lombadas**: espessura calculada pelo número de páginas (`clamp(ln(páginas/40)*2.4+2.5, 3, 14)`), progresso na base e abertura por toque. A estante alterna entre **capas** e **lombadas**.
 - **Importação de EPUB** pelo seletor do sistema (SAF), sem permissão ampla de armazenamento.
 - **5 livros-semente** de domínio público em pt-BR, pt-PT, en, es e fr (Machado, Camões, Austen, Cervantes, Hugo).
 - **Busca no Project Gutenberg** (Gutendex): pesquisa por título/autor no idioma da interface, download e importação direta.
@@ -34,6 +34,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 - **5 fontes**: Literata (padrão), Newsreader, Lora, Sans (Google Sans Flex) e Atkinson Hyperlegible.
 - **3 espaçamentos** (Compacto/Confortável/Amplo) e tamanho de **85% a 200%**.
 - **Índice** de capítulos e **marcadores** por página.
+- **Modos Página e Rolagem**, com tamanho independente por livro.
 - **Trechos**: salva a página atual como citação; compartilhar/copiar na tela de Trechos.
 - Navegação por **bordas da tela**, swipe horizontal e botões; **modo foco** com toque no meio.
 - **Virada de página AI Era**: mola, varredura de energia com hue-shift e envelhecimento no tema Pergaminho.

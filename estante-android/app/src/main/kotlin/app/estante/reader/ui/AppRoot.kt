@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoStories
 import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.Insights
@@ -95,7 +96,8 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                 if (readerId != null) readerId = null else screen = "home"
             }
 
-            Box(Modifier.fillMaxSize()) {
+            val tints = LocalTints.current
+            Box(Modifier.fillMaxSize().background(tints.bg)) {
                 SystemBars(light = themeOf(data.settings.theme).isLight)
                 EnergyBackground()
                 Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
@@ -114,15 +116,19 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                                 when (target) {
                                     "quotes" -> QuotesScreen(data, vm)
                                     "rhythm" -> RhythmScreen(data, vm)
-                                    "settings" -> SettingsScreen(data, vm, onImport = importBook)
+                                    "settings" -> SettingsScreen(
+                                        data = data,
+                                        onUpdateSettings = { transform -> vm.updateSettings(transform) },
+                                        onImport = importBook,
+                                    )
                                     "search" -> SearchScreen(data, vm) { screen = "home" }
                                     else -> HomeScreen(
                                         data = data,
-                                        vm = vm,
+                                        todaySeconds = vm.todaySeconds(),
+                                        streak = vm.streak(),
                                         onOpenBook = { readerId = it.id },
                                         onSearch = { screen = "search" },
-                                        onOpenSettings = { screen = "settings" },
-                                        onImport = importBook,
+                                        onRemoveBook = { vm.removeBook(it) },
                                     )
                                 }
                             }
@@ -133,6 +139,26 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                     }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
+
+                if (readerId == null && screen != "search") {
+                    Box(
+                        Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 20.dp, bottom = 92.dp)
+                            .size(54.dp)
+                            .clip(CircleShape)
+                            .background(Brush.linearGradient(tints.pop))
+                            .pressable { importBook() },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            Icons.Rounded.Add,
+                            LocalStrings.current.t("Importar EPUB do armazenamento"),
+                            tint = tints.onPop,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
             }
         }
     }

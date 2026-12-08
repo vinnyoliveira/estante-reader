@@ -1,5 +1,6 @@
 package app.estante.reader.ui.screens
 
+import android.text.Html
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,16 +108,14 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
         scope.launch {
             val response = withContext(Dispatchers.IO) {
                 runCatching {
-                    val url = "https://gutendex.com/books?search=" +
-                        URLEncoder.encode(query.trim(), "UTF-8") +
-                        "&languages=" + gutLang
-                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 12000
-                        readTimeout = 12000
-                        setRequestProperty("User-Agent", "Estante/1.0 (personal ebook reader)")
-                    }
-                    val text = conn.inputStream.bufferedReader().use { it.readText() }
-                    Json { ignoreUnknownKeys = true }.decodeFromString<GutendexResponse>(text).results
+                    val url = "https://gutendex.com/books/?search=" +
+                        URLEncoder.encode(query.trim(), "UTF-8")
+                    val gutendex = runCatching { fetchJson(url).results }.getOrNull().orEmpty()
+                    val books = if (gutendex.isNotEmpty()) gutendex else searchGutenberg(query.trim())
+                    books.sortedWith(
+                        compareByDescending<GutendexBook> { it.languages.contains(gutLang) }
+                            .thenByDescending { it.download_count },
+                    )
                 }
             }
             response.onSuccess { results = it }
@@ -126,25 +125,34 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
     }
 
     fun download(book: GutendexBook) {
-        val url = book.formats["application/epub+zip"] ?: return
+        val urls = buildList {
+            book.formats.entries
+                .firstOrNull { it.key.startsWith("application/epub+zip") }
+                ?.value
+                ?.let(::add)
+            add("https://www.gutenberg.org/ebooks/${book.id}.epub3.images")
+            add("https://www.gutenberg.org/ebooks/${book.id}.epub.images")
+            add("https://www.gutenberg.org/ebooks/${book.id}.epub.noimages")
+        }.distinct()
         downloading = book.id
+        error = null
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
                 runCatching {
                     val file = File(context.cacheDir, "gutendex-${book.id}.epub")
-                    val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                        connectTimeout = 20000
-                        readTimeout = 60000
-                        setRequestProperty("User-Agent", "Estante/1.0 (personal ebook reader)")
-                    }
-                    conn.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+                    downloadEpub(urls, file)
                     file
                 }
             }
             ok.onSuccess { file ->
-                vm.importFile(file)
-                file.delete()
-            }.onFailure { error = it.message }
+                vm.importFile(file, deleteAfter = true)
+            }.onFailure {
+                android.widget.Toast.makeText(
+                    context,
+                    it.message ?: s.t("Não consegui baixar este livro"),
+                    android.widget.Toast.LENGTH_LONG,
+                ).show()
+            }
             downloading = null
         }
     }
@@ -236,11 +244,12 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
                             Column(Modifier.weight(1f)) {
                                 Text(book.title, color = t.ink, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(book.authors.firstOrNull()?.name.orEmpty(), color = t.ink2, fontSize = 10.sp, maxLines = 1)
-                                Text(
-                                    "${book.languages.joinToString(", ")} · ${book.download_count} downloads",
-                                    color = t.ink3,
-                                    fontSize = 8.5.sp,
-                                )
+                                val meta = buildList {
+                                    if (book.languages.isNotEmpty()) add(book.languages.joinToString(", ").uppercase())
+                                    if (book.download_count > 0) add("${book.download_count} downloads")
+                                    if (isEmpty()) add(s.t("Project Gutenberg"))
+                                }.joinToString(" · ")
+                                Text(meta, color = t.ink3, fontSize = 8.5.sp)
                             }
                             Row(
                                 Modifier
@@ -273,5 +282,97 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+private fun fetchJson(url: String): GutendexResponse {
+    val text = httpText(url, "application/json")
+    return Json { ignoreUnknownKeys = true }.decodeFromString<GutendexResponse>(text)
+}
+
+private fun searchGutenberg(query: String): List<GutendexBook> {
+    val url = "https://www.gutenberg.org/ebooks/search/?query=" +
+        URLEncoder.encode(query, "UTF-8")
+    val html = httpText(url, "text/html")
+    val item = Regex(
+        """<li class="booklink">.*?href="/ebooks/(\d+)".*?<span class="title">(.*?)</span>.*?<span class="subtitle">(.*?)</span>""",
+        RegexOption.DOT_MATCHES_ALL,
+    )
+    return item.findAll(html).mapNotNull { match ->
+        val id = match.groupValues[1].toIntOrNull() ?: return@mapNotNull null
+        val rawTitle = Html.fromHtml(match.groupValues[2], Html.FROM_HTML_MODE_LEGACY).toString().trim()
+        val language = when {
+            rawTitle.contains("(Portuguese)", ignoreCase = true) -> "pt"
+            rawTitle.contains("(Spanish)", ignoreCase = true) -> "es"
+            rawTitle.contains("(French)", ignoreCase = true) -> "fr"
+            rawTitle.contains("(German)", ignoreCase = true) -> "de"
+            rawTitle.contains("(Italian)", ignoreCase = true) -> "it"
+            rawTitle.contains("(English)", ignoreCase = true) -> "en"
+            else -> ""
+        }
+        val title = rawTitle.replace(
+            Regex("""\s*\((Portuguese|English|Spanish|French|German|Italian)\)\s*$""", RegexOption.IGNORE_CASE),
+            "",
+        )
+        val author = Html.fromHtml(match.groupValues[3], Html.FROM_HTML_MODE_LEGACY).toString().trim()
+        GutendexBook(
+            id = id,
+            title = title,
+            authors = listOf(GutendexAuthor(author)),
+            languages = listOfNotNull(language.ifBlank { null }),
+            formats = mapOf("application/epub+zip" to "https://www.gutenberg.org/ebooks/$id.epub3.images"),
+        )
+    }.toList()
+}
+
+private fun httpText(url: String, accept: String): String {
+    var conn: HttpURLConnection? = null
+    try {
+        conn = (URL(url).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 12000
+            readTimeout = 18000
+            instanceFollowRedirects = true
+            setRequestProperty("User-Agent", "Estante/1.0 (personal ebook reader)")
+            setRequestProperty("Accept", accept)
+        }
+        val code = conn.responseCode
+        if (code !in 200..299) throw java.io.IOException("Servidor respondeu $code")
+        return conn.inputStream.bufferedReader().use { it.readText() }
+    } finally {
+        conn?.disconnect()
+    }
+}
+
+private fun downloadEpub(urls: List<String>, file: File): File {
+    var last: Throwable? = null
+    for (url in urls) {
+        var conn: HttpURLConnection? = null
+        try {
+            conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 20000
+                readTimeout = 90000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Estante/1.0 (personal ebook reader)")
+            }
+            if (conn.responseCode !in 200..299) {
+                throw java.io.IOException("Gutenberg respondeu ${conn.responseCode}")
+            }
+            conn.inputStream.use { input -> file.outputStream().use { input.copyTo(it) } }
+            if (!isZip(file)) throw java.io.IOException("O arquivo baixado não é um EPUB")
+            return file
+        } catch (t: Throwable) {
+            last = t
+            file.delete()
+        } finally {
+            conn?.disconnect()
+        }
+    }
+    throw last ?: java.io.IOException("Este livro não tem EPUB disponível")
+}
+
+private fun isZip(file: File): Boolean {
+    if (file.length() < 4L) return false
+    return file.inputStream().use { input ->
+        input.read() == 'P'.code && input.read() == 'K'.code
     }
 }

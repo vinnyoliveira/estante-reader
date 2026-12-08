@@ -2,6 +2,32 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.5] — 2026-12-08
+
+### Adicionado
+
+- **Luminosidade do leitor** de 40% a 100% no menu Aa.
+- **Objetos de sequência por tema**: lâmpada (Prisma), vela (Aurora), glowstick (Afterglow), bastão de luz (OLED), tocha (Pergaminho) e isqueiro (Revista).
+- **Pergaminho mais vivo**: seis tipos de desgaste, rasgos, anéis de xícara, manchas de tinta e **ácaros raros** que atravessam a página em intervalos aleatórios.
+- **Páginas lidas no ano** e **meta mensal/anual de livros** também no **Seu ritmo**.
+- **Busca de domínio público** com fallback direto no gutenberg.org, priorização do idioma sem esconder resultados e download validado por ZIP.
+
+### Alterado
+
+- **Aurora** virou o modo noturno do leitor: filtro que reduz o azul e deixa a página mais confortável à noite. Prisma e Aurora agora são bem distintas.
+- **Afterglow** sem faixa cruzando a página; as partículas somem e reaparecem com fade lento.
+- **Prisma** sem brilhos piscando; só halos suaves à deriva.
+- **OLED** sem scanlines e sem glitch; apenas o brilho orbital suave.
+- **Aurora/Revista** sem raios ou faixas atravessando o texto; só uma wave discreta de fundo.
+- **Pergaminho** sem poeira em loop; o papel fica estático e ganha movimento apenas nos ácaros aleatórios.
+
+### Corrigido
+
+- **Busca de domínio público**: a URL do Gutendex estava sem a barra final (`/books/`), o que provocava 503/timeout; agora há fallback direto no gutenberg.org.
+- O filtro `languages=` escondia livros de outros idiomas; agora o idioma da interface é só prioridade na ordenação.
+- O EPUB baixado era apagado antes da importação terminar; a exclusão agora acontece no `finally` do ViewModel, depois de ler o arquivo.
+- Download valida se o arquivo é um ZIP/EPUB e tenta os três padrões de URL do Gutenberg.
+
 ## [0.1.4] — 2026-12-08
 
 ### Adicionado

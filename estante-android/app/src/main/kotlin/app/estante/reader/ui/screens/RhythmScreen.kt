@@ -37,6 +37,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.estante.reader.i18n.LocalStrings
+import app.estante.reader.data.booksDoneIn
+import app.estante.reader.data.pagesThisYear
 import app.estante.reader.model.AppData
 import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GlassCard
@@ -176,6 +178,56 @@ fun RhythmScreen(data: AppData, streak: Int) {
                     sub = s.t("salvos"),
                     modifier = Modifier.weight(1f),
                 )
+            }
+        }
+
+        item {
+            val monthly = data.settings.booksGoalPeriod == "monthly"
+            val pages = remember(data.habit.pagesByDay) { data.pagesThisYear() }
+            val done = remember(data.books, data.settings.booksGoalPeriod) {
+                data.booksDoneIn(data.settings.booksGoalPeriod)
+            }
+            val goalBooks = data.settings.booksGoal.coerceAtLeast(1)
+            GlassCard(Modifier.fillMaxWidth(), corner = 22.dp) {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                "$pages",
+                                color = t.ink,
+                                fontSize = 30.sp,
+                                fontWeight = FontWeight.Bold,
+                                lineHeight = 32.sp,
+                                letterSpacing = (-1.3).sp,
+                            )
+                            Text(s.t("páginas lidas em {0}", today.year), color = t.ink3, fontSize = 10.sp)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("$done/$goalBooks", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            Text(
+                                s.t(if (monthly) "meta mensal" else "meta anual"),
+                                color = t.ink3,
+                                fontSize = 9.5.sp,
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(8.dp)
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(t.ink.copy(alpha = .10f)),
+                    ) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth((done.toFloat() / goalBooks).coerceIn(0f, 1f))
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(Brush.horizontalGradient(t.pop)),
+                        )
+                    }
+                }
             }
         }
 

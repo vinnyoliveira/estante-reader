@@ -1,5 +1,6 @@
 package app.estante.reader.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -8,10 +9,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -19,9 +23,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import app.estante.reader.ui.theme.LocalTints
+import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.sin
@@ -50,18 +54,7 @@ fun PageWear(theme: String, chapter: Int, page: Int, modifier: Modifier = Modifi
 
 @Composable
 private fun ParchmentPage(chapter: Int, page: Int, modifier: Modifier) {
-    val infinite = rememberInfiniteTransition(label = "parchmentDust")
-    val dust by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(26_000, easing = LinearEasing),
-            RepeatMode.Restart,
-        ),
-        label = "parchmentDustPhase",
-    )
-    Box(modifier) {
-        Canvas(Modifier.fillMaxSize()) {
+    Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
         val random = java.util.Random(chapter * 92_821L + page * 68_917L + 11L)
@@ -167,113 +160,190 @@ private fun ParchmentPage(chapter: Int, page: Int, modifier: Modifier) {
             radius = dampRadius,
             center = damp,
         )
-
-        // Poeira suspensa em camada separada para animar sem redesenhar o papel.
-        }
-        Canvas(Modifier.fillMaxSize()) {
-            val w = size.width
-            val h = size.height
-            val phase = dust
-            repeat(14) {
-                val mote = java.util.Random(it * 5_003L + 41L)
-                val x = w * mote.nextFloat()
-                val y = ((h * mote.nextFloat()) + phase * h * .07f) % h
-                drawCircle(
-                    color = Color(0x1AFFF4DC),
-                    radius = (.5f + mote.nextFloat() * .9f).dp.toPx(),
-                    center = Offset(x, y),
-                )
-            }
-        }
     }
 }
 
 @Composable
 private fun ParchmentWear(chapter: Int, page: Int, modifier: Modifier) {
-    val kind = (((chapter * 13 + page * 7) % 4) + 4) % 4
-    if (kind == 0) return
+    val kind = (((chapter * 17 + page * 11) % 7) + 7) % 7
+    if (kind != 0) {
+        Canvas(modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val random = java.util.Random(chapter * 7_919L + page * 104_729L + 17L)
+            when (kind) {
+                1 -> {
+                    repeat(26) {
+                        drawCircle(
+                            color = Color(0x247A4E24),
+                            radius = (.7f + random.nextFloat() * 1.9f).dp.toPx(),
+                            center = Offset(w * random.nextFloat(), h * random.nextFloat()),
+                        )
+                    }
+                    drawLine(Color(0x146B4A24), Offset(w * .62f, 0f), Offset(w * .57f, h), strokeWidth = 1.1f)
+                }
+                2 -> {
+                    val center = Offset(w * .14f, h * .86f)
+                    val radius = w * .34f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0x1E6B4A24), Color.Transparent),
+                            center = center,
+                            radius = radius,
+                        ),
+                        radius = radius,
+                        center = center,
+                    )
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            listOf(Color.Transparent, Color(0x1A6B4A24)),
+                            startY = h * .7f,
+                            endY = h,
+                        ),
+                        topLeft = Offset(0f, h * .7f),
+                        size = Size(w, h * .3f),
+                    )
+                }
+                3 -> {
+                    val radius = w * .26f
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            listOf(Color(0x305A3616), Color(0x146B4A24), Color.Transparent),
+                            center = Offset(w, 0f),
+                            radius = radius,
+                        ),
+                        radius = radius,
+                        center = Offset(w, 0f),
+                    )
+                    repeat(14) {
+                        drawCircle(
+                            color = Color(0x1C5A3616),
+                            radius = (.6f + random.nextFloat() * 1.3f).dp.toPx(),
+                            center = Offset(w * random.nextFloat(), h * random.nextFloat()),
+                        )
+                    }
+                }
+                4 -> {
+                    val cx = w * (.2f + random.nextFloat() * .6f)
+                    val cy = h * (.2f + random.nextFloat() * .6f)
+                    val ring = (18 + random.nextFloat() * 28).dp.toPx()
+                    drawCircle(Color(0x1C6B4A24), ring, Offset(cx, cy), style = Stroke(width = 2.2f))
+                    drawCircle(Color(0x126B4A24), ring * .82f, Offset(cx, cy), style = Stroke(width = 5f))
+                    drawCircle(
+                        color = Color(0x0E6B4A24),
+                        radius = ring * .7f,
+                        center = Offset(cx + ring * .12f, cy - ring * .08f),
+                    )
+                }
+                5 -> {
+                    val cx = w * (.18f + random.nextFloat() * .64f)
+                    val cy = h * (.18f + random.nextFloat() * .64f)
+                    val radius = (8 + random.nextFloat() * 16).dp.toPx()
+                    val tear = Path().apply {
+                        moveTo(cx + radius * .45f, cy)
+                        var angle = 0.2f
+                        while (angle < 6.1f) {
+                            val r = radius * (.55f + random.nextFloat() * .75f)
+                            lineTo(cx + cos(angle) * r, cy + sin(angle) * r)
+                            angle += .55f
+                        }
+                        close()
+                    }
+                    drawPath(tear, Color(0x3A3A2A18))
+                    drawPath(tear, Color(0x266B4A24), style = Stroke(width = 1.2f))
+                    repeat(8) {
+                        drawCircle(
+                            color = Color(0x1E5A3A1C),
+                            radius = (.5f + random.nextFloat() * 1.1f).dp.toPx(),
+                            center = Offset(cx + (random.nextFloat() - .5f) * radius * 2.4f, cy + (random.nextFloat() - .5f) * radius * 2.4f),
+                        )
+                    }
+                }
+                else -> {
+                    val cx = w * (.2f + random.nextFloat() * .6f)
+                    val cy = h * (.2f + random.nextFloat() * .6f)
+                    repeat(5) {
+                        drawCircle(
+                            color = Color(0x1C3A2A18),
+                            radius = (2 + random.nextFloat() * 7).dp.toPx(),
+                            center = Offset(cx + (random.nextFloat() - .5f) * 18.dp.toPx(), cy + (random.nextFloat() - .5f) * 18.dp.toPx()),
+                        )
+                    }
+                    drawLine(
+                        color = Color(0x1A5A3A1C),
+                        start = Offset(w * .05f, h * .16f),
+                        end = Offset(w * .16f, h * .2f),
+                        strokeWidth = 1.4f,
+                    )
+                }
+            }
+
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0x125A3C1E), Color.Transparent),
+                    startY = 0f,
+                    endY = 18.dp.toPx(),
+                ),
+                size = Size(w, 18.dp.toPx()),
+            )
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color.Transparent, Color(0x145A3C1E)),
+                    startY = h - 20.dp.toPx(),
+                    endY = h,
+                ),
+                topLeft = Offset(0f, h - 20.dp.toPx()),
+                size = Size(w, 20.dp.toPx()),
+            )
+        }
+    }
+    ParchmentMite(chapter, page, modifier)
+}
+
+@Composable
+private fun ParchmentMite(chapter: Int, page: Int, modifier: Modifier) {
+    var path by remember(chapter, page) { mutableStateOf<MitePath?>(null) }
+    val progress = remember(chapter, page) { Animatable(0f) }
+    LaunchedEffect(chapter, page) {
+        val random = java.util.Random()
+        var first = true
+        while (true) {
+            delay(if (first) 12_000L + random.nextInt(18_000) else 60_000L + random.nextInt(15 * 60_000))
+            first = false
+            if (random.nextInt(3) != 0) continue
+            val x1 = .08f + random.nextFloat() * .84f
+            val y1 = .08f + random.nextFloat() * .84f
+            path = MitePath(
+                x1 = x1,
+                y1 = y1,
+                x2 = (x1 + (random.nextFloat() - .5f) * .3f).coerceIn(.05f, .95f),
+                y2 = (y1 + (random.nextFloat() - .5f) * .3f).coerceIn(.05f, .95f),
+            )
+            progress.snapTo(0f)
+            progress.animateTo(1f, tween(6_000 + random.nextInt(5_000), easing = LinearEasing))
+            path = null
+        }
+    }
+    val current = path ?: return
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val random = java.util.Random(chapter * 7_919L + page * 104_729L + 17L)
-        when (kind) {
-            1 -> {
-                repeat(22) {
-                    drawCircle(
-                        color = Color(0x247A4E24),
-                        radius = (.7f + random.nextFloat() * 1.9f).dp.toPx(),
-                        center = Offset(w * random.nextFloat(), h * random.nextFloat()),
-                    )
-                }
-                drawLine(
-                    color = Color(0x146B4A24),
-                    start = Offset(w * .62f, 0f),
-                    end = Offset(w * .57f, h),
-                    strokeWidth = 1.1f,
-                )
-            }
-            2 -> {
-                val center = Offset(w * .14f, h * .86f)
-                val radius = w * .34f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(Color(0x1E6B4A24), Color.Transparent),
-                        center = center,
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = center,
-                )
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        listOf(Color.Transparent, Color(0x1A6B4A24)),
-                        startY = h * .7f,
-                        endY = h,
-                    ),
-                    topLeft = Offset(0f, h * .7f),
-                    size = Size(w, h * .3f),
-                )
-            }
-            else -> {
-                val radius = w * .26f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        listOf(Color(0x305A3616), Color(0x146B4A24), Color.Transparent),
-                        center = Offset(w, 0f),
-                        radius = radius,
-                    ),
-                    radius = radius,
-                    center = Offset(w, 0f),
-                )
-                repeat(12) {
-                    drawCircle(
-                        color = Color(0x1C5A3616),
-                        radius = (.6f + random.nextFloat() * 1.3f).dp.toPx(),
-                        center = Offset(w * random.nextFloat(), h * random.nextFloat()),
-                    )
-                }
-            }
+        val t = progress.value
+        val x = w * (current.x1 + (current.x2 - current.x1) * t)
+        val y = h * (current.y1 + (current.y2 - current.y1) * t)
+        val body = Color(0xDD3A2A18)
+        val leg = Color(0xAA3A2A18)
+        drawOval(body, topLeft = Offset(x - 1.7.dp.toPx(), y - 1.1.dp.toPx()), size = Size(3.4.dp.toPx(), 2.2.dp.toPx()))
+        for (i in -1..1) {
+            drawLine(leg, Offset(x + i * 1.1.dp.toPx(), y), Offset(x + i * 1.8.dp.toPx(), y + 2.1.dp.toPx()), strokeWidth = .4.dp.toPx())
+            drawLine(leg, Offset(x + i * 1.1.dp.toPx(), y), Offset(x + i * 1.8.dp.toPx(), y - 2.1.dp.toPx()), strokeWidth = .4.dp.toPx())
         }
-
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(Color(0x125A3C1E), Color.Transparent),
-                startY = 0f,
-                endY = 18.dp.toPx(),
-            ),
-            size = Size(w, 18.dp.toPx()),
-        )
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(Color.Transparent, Color(0x145A3C1E)),
-                startY = h - 20.dp.toPx(),
-                endY = h,
-            ),
-            topLeft = Offset(0f, h - 20.dp.toPx()),
-            size = Size(w, 20.dp.toPx()),
-        )
+        drawLine(leg, Offset(x - .8.dp.toPx(), y - 1.dp.toPx()), Offset(x - 2.4.dp.toPx(), y - 2.2.dp.toPx()), strokeWidth = .35.dp.toPx())
+        drawLine(leg, Offset(x + .8.dp.toPx(), y - 1.dp.toPx()), Offset(x + 2.4.dp.toPx(), y - 2.2.dp.toPx()), strokeWidth = .35.dp.toPx())
     }
 }
+
+private data class MitePath(val x1: Float, val y1: Float, val x2: Float, val y2: Float)
 
 @Composable
 private fun PrismaAura(modifier: Modifier) {
@@ -309,17 +379,6 @@ private fun PrismaAura(modifier: Modifier) {
                 center = center,
             )
         }
-        repeat(18) {
-            val random = java.util.Random(it * 7_919L + 3L)
-            val x = w * random.nextFloat()
-            val y = ((h * random.nextFloat()) + phase * h * .05f) % h
-            val twinkle = .5f + .5f * sin(phase * 6.28f + it)
-            drawCircle(
-                color = Color.White.copy(alpha = .08f + .10f * twinkle),
-                radius = (.8f + random.nextFloat() * .7f).dp.toPx(),
-                center = Offset(x, y),
-            )
-        }
     }
 }
 
@@ -339,41 +398,45 @@ private fun AuroraWash(modifier: Modifier) {
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        val sun = Offset(w * .18f, h * (.12f + .04f * phase))
-        val sunRadius = w * .62f
+        val warm = Offset(w * (.20f + .04f * phase), h * .12f)
+        val warmRadius = w * .62f
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(t.enC1.copy(alpha = .22f), Color.Transparent),
-                center = sun,
-                radius = sunRadius,
+                listOf(t.enC1.copy(alpha = .18f), Color.Transparent),
+                center = warm,
+                radius = warmRadius,
             ),
-            radius = sunRadius,
-            center = sun,
+            radius = warmRadius,
+            center = warm,
         )
-        val cool = Offset(w * .9f, h * .86f)
+        val cool = Offset(w * (.88f - .04f * phase), h * .9f)
         drawCircle(
             brush = Brush.radialGradient(
-                listOf(t.enC2.copy(alpha = .14f), Color.Transparent),
+                listOf(t.enC2.copy(alpha = .10f), Color.Transparent),
                 center = cool,
                 radius = w * .55f,
             ),
             radius = w * .55f,
             center = cool,
         )
-        rotate(-26f + phase * 9f, pivot = Offset.Zero) {
-            repeat(4) {
-                val x = w * (.06f * it - .02f)
-                drawRect(
-                    brush = Brush.linearGradient(
-                        listOf(Color.Transparent, Color.White.copy(alpha = .07f), Color.Transparent),
-                        start = Offset(x, 0f),
-                        end = Offset(x + w * .22f, h),
-                    ),
-                    topLeft = Offset(x, 0f),
-                    size = Size(w * .18f, h),
-                )
-            }
-        }
+
+        // Filtro noturno: reduz o azul e deixa a Aurora como modo antifadiga.
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color(0x268A5A20), Color(0x349A6424), Color(0x268A5A20)),
+            ),
+        )
+        val wave = Offset(w * .5f, h * (.5f + .04f * phase))
+        val waveRadius = w * .9f
+        drawCircle(
+            brush = Brush.radialGradient(
+                listOf(Color(0x128A5A20), Color.Transparent),
+                center = wave,
+                radius = waveRadius,
+            ),
+            radius = waveRadius,
+            center = wave,
+        )
     }
 }
 
@@ -385,7 +448,7 @@ private fun AfterglowField(modifier: Modifier) {
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            tween(12_000, easing = LinearEasing),
+            tween(30_000, easing = LinearEasing),
             RepeatMode.Restart,
         ),
         label = "afterglowPhase",
@@ -437,23 +500,15 @@ private fun AfterglowField(modifier: Modifier) {
             )
         }
 
-        val bandY = h * (.18f + .62f * phase)
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(Color.Transparent, t.rc1.copy(alpha = .07f), Color.Transparent),
-                startY = bandY - 44f,
-                endY = bandY + 44f,
-            ),
-            topLeft = Offset(0f, bandY - 44f),
-            size = Size(w, 88f),
-        )
-
         repeat(22) {
             val random = java.util.Random(it * 3_571L + 9L)
-            val x = w * random.nextFloat()
-            val y = ((h * random.nextFloat()) + phase * h * .12f) % h
+            val offset = random.nextFloat()
+            val progress = (phase + offset) % 1f
+            val fade = sin(progress * Math.PI).toFloat().coerceIn(0f, 1f)
+            val x = w * (.06f + random.nextFloat() * .88f) + sin(progress * 6.28f) * w * .01f
+            val y = h * (.12f + progress * .8f)
             drawCircle(
-                color = t.rc1.copy(alpha = .10f + .10f * random.nextFloat()),
+                color = t.rc1.copy(alpha = .22f * fade),
                 radius = (.7f + random.nextFloat() * 1.4f).dp.toPx(),
                 center = Offset(x, y),
             )
@@ -473,15 +528,6 @@ private fun OledGlow(modifier: Modifier) {
             RepeatMode.Reverse,
         ),
         label = "oledOrbit",
-    )
-    val sweep by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(7_000, easing = LinearEasing),
-            RepeatMode.Restart,
-        ),
-        label = "oledSweep",
     )
     val pulse by infinite.animateFloat(
         initialValue = 0f,
@@ -523,26 +569,6 @@ private fun OledGlow(modifier: Modifier) {
             )
         }
 
-        // Scanlines discretas.
-        var y = 0f
-        val step = 4.dp.toPx()
-        while (y < h) {
-            drawLine(Color.White.copy(alpha = .022f), Offset(0f, y), Offset(w, y), 1f)
-            y += step
-        }
-
-        // Faixa de glitch que percorre a página.
-        val glitchY = h * sweep
-        drawRect(
-            brush = Brush.verticalGradient(
-                listOf(Color.Transparent, t.rc2.copy(alpha = .10f), Color.Transparent),
-                startY = glitchY - 26f,
-                endY = glitchY + 26f,
-            ),
-            topLeft = Offset(0f, glitchY - 26f),
-            size = Size(w, 52f),
-        )
-
         drawRect(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
@@ -560,16 +586,6 @@ private fun OledGlow(modifier: Modifier) {
 @Composable
 private fun RisoPaper(modifier: Modifier) {
     val t = LocalTints.current
-    val infinite = rememberInfiniteTransition(label = "risoPage")
-    val phase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            tween(10_000, easing = LinearEasing),
-            RepeatMode.Restart,
-        ),
-        label = "risoPhase",
-    )
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -610,17 +626,6 @@ private fun RisoPaper(modifier: Modifier) {
             topLeft = Offset(inset * 2, inset * 2),
             size = Size(w - inset * 4, h - inset * 4),
             style = Stroke(width = 1f),
-        )
-
-        val bandX = (phase * 1.4f - .2f) * w
-        drawRect(
-            brush = Brush.linearGradient(
-                listOf(Color.Transparent, t.rc1.copy(alpha = .07f), Color.Transparent),
-                start = Offset(bandX - 130f, 0f),
-                end = Offset(bandX + 130f, h),
-            ),
-            topLeft = Offset(bandX - 130f, 0f),
-            size = Size(260f, h),
         )
     }
 }

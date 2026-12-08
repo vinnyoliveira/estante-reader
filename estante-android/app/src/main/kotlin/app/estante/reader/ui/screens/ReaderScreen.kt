@@ -52,6 +52,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -60,6 +62,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -396,6 +399,10 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
         if (t.grain) {
             GrainOverlay(strength = .22f)
         }
+        val dim = (1f - settings.brightness).coerceIn(0f, .65f)
+        if (dim > 0f) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = dim)))
+        }
     }
 
     if (showAppearance) {
@@ -417,6 +424,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 onMode = { value -> vm.updateSettings { it.copy(mode = value) } },
                 onFace = { value -> vm.updateSettings { it.copy(face = value) } },
                 onSpacing = { value -> vm.updateSettings { it.copy(spacing = value) } },
+                onBrightness = { value -> vm.updateSettings { it.copy(brightness = value) } },
                 onClose = { showAppearance = false },
             )
         }
@@ -660,10 +668,12 @@ internal fun AppearanceSheet(
     onMode: (String) -> Unit,
     onFace: (String) -> Unit,
     onSpacing: (String) -> Unit,
+    onBrightness: (Float) -> Unit,
     onClose: () -> Unit,
 ) {
     val s = LocalStrings.current
     val t = LocalTints.current
+    var brightness by remember(settings.brightness) { mutableFloatStateOf(settings.brightness) }
     Column(
         Modifier
             .padding(horizontal = 20.dp)
@@ -712,6 +722,32 @@ internal fun AppearanceSheet(
                     uncheckedBorderColor = Color.White.copy(alpha = .16f),
                     uncheckedThumbColor = Color.White.copy(alpha = .65f),
                 ),
+            )
+        }
+        Spacer(Modifier.height(18.dp))
+        SheetLabel(s.t("Luminosidade"))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("☾", color = sheetInk.copy(alpha = .65f), fontSize = 16.sp)
+            Slider(
+                value = brightness,
+                onValueChange = { brightness = it },
+                onValueChangeFinished = { onBrightness(brightness) },
+                valueRange = .4f..1f,
+                steps = 5,
+                modifier = Modifier.weight(1f),
+                colors = SliderDefaults.colors(
+                    thumbColor = t.rc1,
+                    activeTrackColor = t.rc1,
+                    inactiveTrackColor = Color.White.copy(alpha = .12f),
+                ),
+            )
+            Text(
+                "${(brightness * 100).roundToInt()}%",
+                color = sheetInk,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.width(38.dp),
+                textAlign = TextAlign.End,
             )
         }
         Spacer(Modifier.height(18.dp))

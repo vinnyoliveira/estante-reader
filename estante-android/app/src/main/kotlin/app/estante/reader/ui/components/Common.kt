@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -220,43 +221,147 @@ fun FlickerFire(modifier: Modifier = Modifier, tint: Color = Color(0xFFFF8C28)) 
         ),
         label = "fireRotation",
     )
+    val flameObject = t.streak == "torch" || t.streak == "candle" || t.streak == "lighter"
     Canvas(
         modifier.graphicsLayer {
             scaleX = scale
             scaleY = scale
-            rotationZ = rotation
+            rotationZ = if (flameObject) rotation else rotation * .35f
         },
     ) {
         val w = size.width
         val h = size.height
-        val handle = Color(0xFF6B4A2A)
-        drawLine(
-            color = handle,
-            start = Offset(w * .50f, h * .98f),
-            end = Offset(w * .50f, h * .48f),
-            strokeWidth = w * .16f,
-            cap = StrokeCap.Round,
-        )
-        drawCircle(
-            color = Color(0x33FF8C28),
-            radius = w * .36f,
-            center = Offset(w * .50f, h * .30f),
-        )
-        val flame = androidx.compose.ui.graphics.Path().apply {
-            moveTo(w * .50f, h * .02f)
-            cubicTo(w * .82f, h * .24f, w * .72f, h * .52f, w * .50f, h * .52f)
-            cubicTo(w * .28f, h * .52f, w * .18f, h * .24f, w * .50f, h * .02f)
-            close()
+        when (t.streak) {
+            "bulb" -> {
+                drawCircle(
+                    color = tint.copy(alpha = .22f),
+                    radius = w * .46f,
+                    center = Offset(w * .5f, h * .42f),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color.White, tint.copy(alpha = .92f)),
+                        center = Offset(w * .44f, h * .32f),
+                        radius = w * .36f,
+                    ),
+                    radius = w * .30f,
+                    center = Offset(w * .5f, h * .38f),
+                )
+                drawRoundRect(
+                    color = Color(0xFF6E6E78),
+                    topLeft = Offset(w * .40f, h * .60f),
+                    size = Size(w * .20f, h * .20f),
+                    cornerRadius = CornerRadius(w * .04f, w * .04f),
+                )
+                drawLine(Color(0xFF8E8E98), Offset(w * .41f, h * .74f), Offset(w * .59f, h * .74f), strokeWidth = w * .05f, cap = StrokeCap.Round)
+                repeat(4) { index ->
+                    val angle = (index * 90f + 45f) * Math.PI.toFloat() / 180f
+                    drawLine(
+                        color = tint.copy(alpha = .55f),
+                        start = Offset(w * .5f + kotlin.math.cos(angle) * w * .36f, h * .38f + kotlin.math.sin(angle) * h * .36f),
+                        end = Offset(w * .5f + kotlin.math.cos(angle) * w * .48f, h * .38f + kotlin.math.sin(angle) * h * .48f),
+                        strokeWidth = w * .045f,
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
+            "candle" -> {
+                drawCircle(Color(0x2EFFC46B), w * .4f, Offset(w * .5f, h * .3f))
+                drawRoundRect(
+                    color = Color(0xFFF4ECD9),
+                    topLeft = Offset(w * .39f, h * .42f),
+                    size = Size(w * .22f, h * .52f),
+                    cornerRadius = CornerRadius(w * .06f, w * .06f),
+                )
+                drawLine(Color(0xFF7A5A3A), Offset(w * .5f, h * .42f), Offset(w * .5f, h * .31f), strokeWidth = w * .06f, cap = StrokeCap.Round)
+                drawFlame(w * .5f, h * .24f, w * .26f, h * .24f, tint)
+            }
+            "glowstick" -> {
+                rotate(-38f, pivot = Offset(w * .5f, h * .5f)) {
+                    drawLine(tint.copy(alpha = .28f), Offset(w * .30f, h * .74f), Offset(w * .70f, h * .20f), strokeWidth = w * .32f, cap = StrokeCap.Round)
+                    drawLine(tint, Offset(w * .34f, h * .70f), Offset(w * .66f, h * .25f), strokeWidth = w * .18f, cap = StrokeCap.Round)
+                    drawLine(Color.White.copy(alpha = .8f), Offset(w * .38f, h * .65f), Offset(w * .62f, h * .30f), strokeWidth = w * .06f, cap = StrokeCap.Round)
+                }
+            }
+            "laser" -> {
+                rotate(-38f, pivot = Offset(w * .5f, h * .5f)) {
+                    drawLine(tint.copy(alpha = .30f), Offset(w * .34f, h * .80f), Offset(w * .62f, h * .16f), strokeWidth = w * .30f, cap = StrokeCap.Round)
+                    drawLine(tint, Offset(w * .37f, h * .74f), Offset(w * .60f, h * .21f), strokeWidth = w * .16f, cap = StrokeCap.Round)
+                    drawLine(Color.White, Offset(w * .40f, h * .68f), Offset(w * .57f, h * .28f), strokeWidth = w * .055f, cap = StrokeCap.Round)
+                }
+                drawRoundRect(
+                    color = Color(0xFF3A3A46),
+                    topLeft = Offset(w * .38f, h * .72f),
+                    size = Size(w * .24f, h * .15f),
+                    cornerRadius = CornerRadius(w * .04f, w * .04f),
+                )
+            }
+            "lighter" -> {
+                drawCircle(Color(0x30FF9A4A), w * .38f, Offset(w * .5f, h * .28f))
+                drawRoundRect(
+                    color = Color(0xFF3A3A46),
+                    topLeft = Offset(w * .34f, h * .58f),
+                    size = Size(w * .32f, h * .36f),
+                    cornerRadius = CornerRadius(w * .06f, w * .06f),
+                )
+                drawRoundRect(
+                    color = Color(0xFFB4B4BE),
+                    topLeft = Offset(w * .36f, h * .49f),
+                    size = Size(w * .28f, h * .11f),
+                    cornerRadius = CornerRadius(w * .03f, w * .03f),
+                )
+                drawCircle(Color(0xFF8A8A96), w * .07f, Offset(w * .62f, h * .49f))
+                drawFlame(w * .5f, h * .36f, w * .24f, h * .26f, tint)
+            }
+            else -> {
+                drawLine(
+                    color = Color(0xFF6B4A2A),
+                    start = Offset(w * .50f, h * .98f),
+                    end = Offset(w * .50f, h * .48f),
+                    strokeWidth = w * .16f,
+                    cap = StrokeCap.Round,
+                )
+                drawCircle(Color(0x33FF8C28), w * .36f, Offset(w * .50f, h * .30f))
+                val flame = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(w * .50f, h * .02f)
+                    cubicTo(w * .82f, h * .24f, w * .72f, h * .52f, w * .50f, h * .52f)
+                    cubicTo(w * .28f, h * .52f, w * .18f, h * .24f, w * .50f, h * .02f)
+                    close()
+                }
+                drawPath(
+                    flame,
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0xFFFFE082), tint, Color(0xFFE5372B)),
+                        startY = h * .02f,
+                        endY = h * .52f,
+                    ),
+                )
+            }
         }
-        drawPath(
-            flame,
-            brush = Brush.verticalGradient(
-                listOf(Color(0xFFFFE082), tint, Color(0xFFE5372B)),
-                startY = h * .02f,
-                endY = h * .52f,
-            ),
-        )
     }
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlame(
+    cx: Float,
+    cy: Float,
+    width: Float,
+    height: Float,
+    tint: Color,
+) {
+    val path = androidx.compose.ui.graphics.Path().apply {
+        moveTo(cx, cy - height * .5f)
+        cubicTo(cx + width * .62f, cy - height * .12f, cx + width * .46f, cy + height * .44f, cx, cy + height * .44f)
+        cubicTo(cx - width * .46f, cy + height * .44f, cx - width * .62f, cy - height * .12f, cx, cy - height * .5f)
+        close()
+    }
+    drawPath(
+        path,
+        brush = Brush.verticalGradient(
+            listOf(Color(0xFFFFE082), tint, Color(0xFFE5372B)),
+            startY = cy - height * .5f,
+            endY = cy + height * .44f,
+        ),
+    )
 }
 
 @Composable

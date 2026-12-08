@@ -58,7 +58,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun importFile(file: File) {
+    fun importFile(file: File, deleteAfter: Boolean = false) {
         if (_importing.value) return
         _importing.value = true
         viewModelScope.launch {
@@ -72,6 +72,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
                 _messages.emit(t.message ?: "Não consegui ler este EPUB")
             } finally {
                 _importing.value = false
+                if (deleteAfter) file.delete()
             }
         }
     }

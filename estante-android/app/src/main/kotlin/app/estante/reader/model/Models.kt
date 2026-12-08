@@ -102,6 +102,7 @@ data class Settings(
     val goal: Int = 20,
     val booksGoal: Int = 12,
     val booksGoalPeriod: String = "annual",
+    val brightness: Float = 1f,
 )
 
 @Serializable

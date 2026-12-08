@@ -42,6 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.estante.reader.i18n.LocalStrings
 import app.estante.reader.i18n.Strings
+import app.estante.reader.data.booksDoneIn
+import app.estante.reader.data.pagesThisYear
 import app.estante.reader.model.AppData
 import app.estante.reader.model.Settings
 import app.estante.reader.ui.components.FlickerFire
@@ -53,13 +55,12 @@ import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.Themes
 import app.estante.reader.ui.theme.Tints
 import app.estante.reader.ui.theme.themeFamily
-import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
 private val themeNames = mapOf(
     "prisma" to ("Prisma" to "Pastel · claro"),
-    "aurora" to ("Aurora" to "Quente · claro"),
+    "aurora" to ("Aurora" to "Quente · filtro noturno"),
     "afterglow" to ("Afterglow" to "Neon · escuro"),
     "oled" to ("OLED" to "Preto puro · energia"),
     "pergaminho" to ("Pergaminho" to "Papel envelhecido · tinta sépia"),
@@ -90,10 +91,10 @@ fun SettingsScreen(
     }
     val settings = data.settings
     val year = remember { LocalDate.now(ZoneOffset.UTC).year }
-    val pagesYear = remember(data.habit.pagesByDay) { pagesThisYear(data) }
+    val pagesYear = remember(data.habit.pagesByDay) { data.pagesThisYear() }
     val monthly = settings.booksGoalPeriod == "monthly"
     val booksDone = remember(data.books, settings.booksGoalPeriod) {
-        booksDoneIn(data, settings.booksGoalPeriod)
+        data.booksDoneIn(settings.booksGoalPeriod)
     }
     val booksGoal = settings.booksGoal.coerceAtLeast(1)
 
@@ -479,26 +480,5 @@ private fun StepButton(icon: androidx.compose.ui.graphics.vector.ImageVector, on
         contentAlignment = Alignment.Center,
     ) {
         Icon(icon, null, tint = t.ink, modifier = Modifier.size(16.dp))
-    }
-}
-
-private fun pagesThisYear(data: AppData): Int {
-    val year = LocalDate.now(ZoneOffset.UTC).year
-    return data.habit.pagesByDay.entries.sumOf { (key, count) ->
-        val epochDay = key.toLongOrNull() ?: return@sumOf 0
-        if (LocalDate.ofEpochDay(epochDay).year == year) count else 0
-    }
-}
-
-private fun booksDoneIn(data: AppData, period: String): Int {
-    val today = LocalDate.now(ZoneOffset.UTC)
-    return data.books.count { book ->
-        if (book.finishedAt <= 0L) return@count false
-        val finished = Instant.ofEpochMilli(book.finishedAt).atZone(ZoneOffset.UTC).toLocalDate()
-        if (period == "monthly") {
-            finished.year == today.year && finished.month == today.month
-        } else {
-            finished.year == today.year
-        }
     }
 }

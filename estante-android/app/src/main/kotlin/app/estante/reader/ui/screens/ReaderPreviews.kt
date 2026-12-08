@@ -158,7 +158,13 @@ private fun ReaderPagePreview() {
 @Preview(name = "Leitor · Pergaminho", widthDp = 390, heightDp = 860, showBackground = true)
 @Composable
 private fun ReaderPergaminhoPreview() {
-    ReaderPageFrame("pergaminho", page = 2)
+    ReaderPageFrame("pergaminho", page = 3)
+}
+
+@Preview(name = "Leitor · Pergaminho manchado", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderPergaminhoStainPreview() {
+    ReaderPageFrame("pergaminho", page = 4)
 }
 
 @Preview(name = "Leitor · OLED", widthDp = 390, heightDp = 860, showBackground = true)
@@ -199,6 +205,7 @@ private fun AppearancePreview() {
                     onMode = {},
                     onFace = {},
                     onSpacing = {},
+                    onBrightness = {},
                     onClose = {},
                 )
             }

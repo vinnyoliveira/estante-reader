@@ -41,6 +41,7 @@ data class Tints(
     val isLight: Boolean,
     val grain: Boolean = false,
     val hardShadow: Boolean = false,
+    val streak: String = "torch",
 )
 
 // Tokens portados de docs/estante-ui-spec.md (§2). Energia AI Era em todos os temas.
@@ -58,6 +59,7 @@ val Prisma = Tints(
     enG1 = c(0x5FE3B6, .20f), enG2 = c(0xA98CFF, .18f),
     enOpacity = .42f, enDurationMs = 18000, enBlur = 40f,
     enW = 280f, enH = 280f, enX = .62f, enY = -.08f, enRing = 0f, isLight = true,
+    streak = "bulb",
 )
 
 val Aurora = Tints(
@@ -74,6 +76,7 @@ val Aurora = Tints(
     enG1 = c(0xFF8F6B, .22f), enG2 = c(0x8FCEFF, .18f),
     enOpacity = .32f, enDurationMs = 22000, enBlur = 42f,
     enW = 300f, enH = 300f, enX = .66f, enY = -.10f, enRing = 0f, isLight = true,
+    streak = "candle",
 )
 
 val Afterglow = Tints(
@@ -90,6 +93,7 @@ val Afterglow = Tints(
     enG1 = c(0x3B82F6, .26f), enG2 = c(0xEC4899, .22f),
     enOpacity = .40f, enDurationMs = 20000, enBlur = 56f,
     enW = 420f, enH = 420f, enX = .54f, enY = -.14f, enRing = .22f, isLight = false,
+    streak = "glowstick",
 )
 
 val Oled = Tints(
@@ -106,6 +110,7 @@ val Oled = Tints(
     enG1 = c(0x00D1FF, .24f), enG2 = c(0xFF2E88, .20f),
     enOpacity = .50f, enDurationMs = 11000, enBlur = 18f,
     enW = 150f, enH = 150f, enX = .50f, enY = .26f, enRing = .85f, isLight = false,
+    streak = "laser",
 )
 
 val Pergaminho = Tints(
@@ -122,6 +127,7 @@ val Pergaminho = Tints(
     enG1 = c(0xB0722A, .16f), enG2 = c(0x785428, .14f),
     enOpacity = .24f, enDurationMs = 30000, enBlur = 48f,
     enW = 260f, enH = 260f, enX = .70f, enY = -.10f, enRing = 0f, isLight = true, grain = true,
+    streak = "torch",
 )
 
 val Revista = Tints(
@@ -139,6 +145,7 @@ val Revista = Tints(
     enOpacity = .32f, enDurationMs = 14000, enBlur = 34f,
     enW = 320f, enH = 320f, enX = .60f, enY = -.12f, enRing = .40f, isLight = true,
     hardShadow = true,
+    streak = "lighter",
 )
 
 val Themes: Map<String, Tints> = mapOf(

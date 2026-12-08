@@ -2,6 +2,29 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.6] — 2026-12-08
+
+### Adicionado
+
+- **Foleado no canto**: arraste o canto inferior direito; a página atual é recortada fora da área revelada, a próxima aparece atrás e o verso do papel cobre a dobra com sombra.
+- **Numeração de página** no rodapé (`x / y`) com fio de energia.
+- **Trecho da página**: o quarto botão do leitor guarda a página atual na aba Trechos.
+- **“Abrir com” EPUB**: intent-filter `VIEW` + `content` + `application/epub+zip` e tratamento de `onNewIntent`.
+- **Tag “N lidos”** acima da meta anual no Seu ritmo.
+- **AI Era**: borda especular nos cartões, dock em cápsula flutuante, pulso calmo na busca, foco luminoso no campo e easings assimétricos.
+- Documento **`docs/feature-comparison.md`** com a comparação completa Estante × Shelfish.
+
+### Corrigido
+
+- O flag `finished` não é mais desmarcado ao sair da última página; `finishedAt` é preservado.
+- A virada antiga com texto duplicado no canto foi substituída por recorte real da página atual e da próxima.
+- O gesto do canto também aceita toque para avançar, em vez de criar uma zona morta.
+
+### Verificado
+
+- Testes JVM de estatísticas por ano/mês e geometria do foleado.
+- Prévia `ReaderCurlPreview` no Compose Preview.
+
 ## [0.1.5] — 2026-12-08
 
 ### Adicionado

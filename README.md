@@ -3,8 +3,10 @@
 Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **engine do app de referência 0.2.0** e a aparência/personalização do **Estante**, sob a identidade visual **Google AI Era**.
 
 > Offline-first, sem conta, sem nuvem. Seus livros, progresso, trechos e hábito ficam no aparelho.
+>
+> Comparação técnica com o Shelfish 0.2.0 e com o protótipo 0.3: [`docs/feature-comparison.md`](docs/feature-comparison.md).
 
-**Baixar:** [APK da versão 0.1.5](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
+**Baixar:** [APK da versão 0.1.6](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
 
 [![Build APK](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/vinnyoliveira/estante-reader)](https://github.com/vinnyoliveira/estante-reader/releases/latest)
@@ -38,6 +40,10 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 |---|---|---|
 | <img src="docs/screenshots/reader_revista.png" width="180" alt="Leitor no tema Revista" /> | <img src="docs/screenshots/reader_aurora.png" width="180" alt="Leitor no tema Aurora com filtro noturno" /> | <img src="docs/screenshots/reader_prisma.png" width="180" alt="Leitor no tema Prisma" /> |
 
+| Leitor · foleado no canto |
+|---|
+| <img src="docs/screenshots/reader_curl.png" width="260" alt="Virada de página com foleado no canto e próxima página atrás" /> |
+
 | Perfil · Prisma | Perfil · Pergaminho |
 |---|---|
 | <img src="docs/screenshots/profile_prisma.png" width="240" alt="Perfil e metas no tema Prisma" /> | <img src="docs/screenshots/profile_pergaminho.png" width="240" alt="Perfil e metas no tema Pergaminho" /> |
@@ -53,7 +59,7 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 ### Estante e biblioteca
 - **Estante visual** com capas em leque, card **Continuar**, ticker de hábito e anel de meta diária.
 - **Prateleira 3D de lombadas**: espessura calculada pelo número de páginas (`clamp(ln(páginas/40)*2.4+2.5, 3, 14)`), progresso na base e abertura por toque. A estante alterna entre **capas** e **lombadas**.
-- **Importação de EPUB** pelo seletor do sistema (SAF), sem permissão ampla de armazenamento.
+- **Importação de EPUB** pelo seletor do sistema (SAF) e por **“abrir com”/compartilhar** (`VIEW content://`), sem permissão ampla de armazenamento.
 - **5 livros-semente** de domínio público em pt-BR, pt-PT, en, es e fr (Machado, Camões, Austen, Cervantes, Hugo).
 - **Busca no Project Gutenberg**: Gutendex + fallback direto no gutenberg.org, priorização do idioma da interface (sem esconder outros idiomas), download com candidatos EPUB e validação ZIP.
 - **Sobre este livro**: capa, autor, capítulos, progresso, descrição, "Encontrar este livro" (Open Library) e remover com confirmação.
@@ -70,7 +76,8 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 - **Tela cheia imersiva**, com barras do sistema reveladas por swipe.
 - **Trechos**: salva a página atual como citação; compartilhar/copiar na tela de Trechos.
 - Navegação por **bordas da tela**, swipe horizontal e botões; **modo foco** com toque no meio.
-- **Transição de página** calibrada, de ponta a ponta (sem margem lateral), com snap mais lento; **efeitos contínuos dentro da página** em cada tema.
+- **Transição de página** calibrada, de ponta a ponta (sem margem lateral), com snap mais lento; **foleado no canto** (arraste o canto inferior direito) com a próxima página aparecendo atrás.
+- **Numeração de página** no rodapé e **trecho da página** no quarto botão do leitor.
 
 ### Temas e personalização
 - **6 temas**: Prisma, Aurora, Afterglow, OLED, Pergaminho e Revista, com tokens de cor, gradientes, sombras e raios fiéis ao Estante.
@@ -79,14 +86,14 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 - **Sequência com objeto temático**: lâmpada (Prisma), vela (Aurora), glowstick (Afterglow), bastão de luz (OLED), tocha (Pergaminho) e isqueiro (Revista).
 - **Pergaminho**: fibras, foxing, vincos, borda gasta, rasgos, anéis de xícara, manchas e ácaros raros em intervalos aleatórios.
 - **Luminosidade do leitor** de 40% a 100% no menu Aa.
-- **Energia AI Era** em todos os temas: aurora em camadas, anel cônico e movimento com física.
+- **Energia AI Era** em todos os temas: aurora em camadas, anel cônico e movimento com física; **borda especular** nos cartões, **dock em cápsula** flutuante e pulso calmo na busca.
 - **Perfil/ajustes**: página do ano, meta mensal ou anual de livros, meta diária e idioma em uma tela.
 
 ### Hábito
 - Cronômetro de leitura por sessão e **segundos por dia** (epoch day).
 - **Páginas lidas no ano** e **meta mensal/anual de livros** com progresso, também no **Seu ritmo**.
 - **Meta diária** de 5 a 120 minutos, anel de progresso e celebração.
-- **Streak** (dias seguidos) com tocha animada, barras da semana, média, heatmap de 30 dias e "Trecho da semana".
+- **Streak** (dias seguidos) com **objeto animado por tema**, barras da semana, média, heatmap de 30 dias e "Trecho da semana".
 
 ### Idiomas
 - **English, Português (BR), Português (PT), Español e Français**.
@@ -178,20 +185,23 @@ O APK de cada versão fica nas **Releases** deste repositório.
 
 ## Changelog
 
-Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.1.5**:
+Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.1.6**:
 
 - Leitor paginado por linha, corrigindo os vãos de 30%.
+- Virada com foleado no canto, próxima página atrás, numeração no rodapé e trecho da página.
+- “Abrir com” para EPUBs, além do seletor SAF.
 - 6 temas com experiência de leitura, fonte e textura próprias; Pergaminho com papel deteriorado, rasgos e ácaros.
-- Perfil e Seu ritmo com páginas lidas no ano e meta mensal/anual de livros.
+- Perfil e Seu ritmo com páginas lidas no ano e meta mensal/anual de livros; tag de livros lidos.
 - Luminosidade do leitor e Aurora como filtro noturno.
 - Objetos de sequência por tema (lâmpada, vela, glowstick, bastão de luz, tocha e isqueiro).
-- Prateleira 3D, progresso por capítulo+offset, marcadores e trechos.
+- Energia AI Era: borda especular, dock em cápsula, pulso calmo e easings assimétricos.
 - Busca Gutenberg com fallback direto e priorização de idioma.
 - Detecção de DRM (LCP/ADEPT) com mensagens claras.
+- Comparação completa com o Shelfish em [`docs/feature-comparison.md`](docs/feature-comparison.md).
 
 ---
 
-## Limitações conhecidas (0.1.5)
+## Limitações conhecidas (0.1.6)
 
 - **DMR LCP** ainda não decifra; ADEPT/Kindle não são suportados (por design).
 - **Sem read aloud e recap por IA** nesta versão.

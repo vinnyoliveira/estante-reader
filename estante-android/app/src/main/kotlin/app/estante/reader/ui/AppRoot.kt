@@ -1,6 +1,7 @@
 package app.estante.reader.ui
 
 import android.content.Intent
+import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.AutoStories
@@ -46,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -64,14 +67,25 @@ import app.estante.reader.ui.screens.RhythmScreen
 import app.estante.reader.ui.screens.SearchScreen
 import app.estante.reader.ui.screens.SettingsScreen
 import app.estante.reader.ui.theme.EstanteTheme
+import app.estante.reader.ui.theme.EnergyMotion
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.themeOf
 
 @Composable
-fun EstanteApp(vm: AppViewModel = viewModel()) {
+fun EstanteApp(
+    vm: AppViewModel = viewModel(),
+    importUri: Uri? = null,
+    onImportConsumed: () -> Unit = {},
+) {
     val data by vm.data.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val strings = remember(data.settings.lang) { Strings.load(context, data.settings.lang) }
+    LaunchedEffect(importUri) {
+        if (importUri != null) {
+            vm.importEpub(importUri)
+            onImportConsumed()
+        }
+    }
     CompositionLocalProvider(LocalStrings provides strings) {
         EstanteTheme(data.settings.theme) {
             var screen by rememberSaveable { mutableStateOf("home") }
@@ -113,7 +127,7 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                             AnimatedContent(
                                 targetState = screen,
                                 transitionSpec = {
-                                    (fadeIn(tween(260)) + slideInVertically { it / 24 }) togetherWith fadeOut(tween(140))
+                                    (fadeIn(tween(260, easing = EnergyMotion.EaseEmerge)) + slideInVertically(tween(260, easing = EnergyMotion.EaseEmerge)) { it / 24 }) togetherWith fadeOut(tween(140, easing = EnergyMotion.EaseRecede))
                                 },
                                 label = "screen",
                             ) { target ->
@@ -143,13 +157,13 @@ fun EstanteApp(vm: AppViewModel = viewModel()) {
                         Dock(current = screen, onSelect = { screen = it })
                     }
                 }
-                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 96.dp))
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).padding(bottom = 112.dp))
 
                 if (readerId == null && screen != "search") {
                     Box(
                         Modifier
                             .align(Alignment.BottomEnd)
-                            .padding(end = 20.dp, bottom = 92.dp)
+                            .padding(end = 20.dp, bottom = 108.dp)
                             .size(54.dp)
                             .clip(CircleShape)
                             .background(Brush.linearGradient(tints.pop))
@@ -185,17 +199,36 @@ private fun SystemBars(light: Boolean) {
 private fun Dock(current: String, onSelect: (String) -> Unit) {
     val t = LocalTints.current
     val s = LocalStrings.current
-    Row(
+    Box(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 26.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
     ) {
-        DockItem("home", Icons.Rounded.AutoStories, s.t("Início"), current, t.rc1, t.rc2, onSelect)
-        DockItem("quotes", Icons.Rounded.FormatQuote, s.t("Trechos"), current, t.rc1, t.rc2, onSelect)
-        DockItem("rhythm", Icons.Rounded.Insights, s.t("Seu ritmo"), current, t.rc1, t.rc2, onSelect)
-        DockItem("settings", Icons.Rounded.Tune, s.t("Ajustes"), current, t.rc1, t.rc2, onSelect)
+        Row(
+            Modifier
+                .clip(RoundedCornerShape(30.dp))
+                .background(t.card)
+                .border(
+                    1.dp,
+                    Brush.linearGradient(
+                        listOf(
+                            Color.White.copy(alpha = if (t.isLight) .85f else .20f),
+                            t.rc1.copy(alpha = .14f),
+                            Color.Transparent,
+                        ),
+                    ),
+                    RoundedCornerShape(30.dp),
+                )
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            DockItem("home", Icons.Rounded.AutoStories, s.t("Início"), current, t.rc1, t.rc2, onSelect)
+            DockItem("quotes", Icons.Rounded.FormatQuote, s.t("Trechos"), current, t.rc1, t.rc2, onSelect)
+            DockItem("rhythm", Icons.Rounded.Insights, s.t("Seu ritmo"), current, t.rc1, t.rc2, onSelect)
+            DockItem("settings", Icons.Rounded.Tune, s.t("Ajustes"), current, t.rc1, t.rc2, onSelect)
+        }
     }
 }
 
@@ -210,19 +243,23 @@ private fun DockItem(
     onSelect: (String) -> Unit,
 ) {
     val t = LocalTints.current
+    val selected = current == id
+    val shape = RoundedCornerShape(18.dp)
     Box(
         Modifier
             .size(54.dp)
-            .clip(CircleShape)
-            .background(if (current == id) Brush.linearGradient(listOf(accent1, accent2)) else Brush.linearGradient(listOf(t.card, t.card)))
-            .border(1.dp, if (current == id) androidx.compose.ui.graphics.Color.Transparent else t.glassLine, CircleShape)
+            .clip(shape)
+            .background(
+                if (selected) Brush.linearGradient(listOf(accent1, accent2))
+                else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)),
+            )
             .pressable { onSelect(id) },
         contentAlignment = Alignment.Center,
     ) {
         Icon(
             icon,
             label,
-            tint = if (current == id) t.onPop else t.ink2,
+            tint = if (selected) t.onPop else t.ink2,
             modifier = Modifier.size(22.dp),
         )
     }

@@ -122,7 +122,7 @@ fun HomeScreen(
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text(s.t("Sua"), color = t.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 31.sp, letterSpacing = (-1.2).sp)
+                        Text(s.t("A sua"), color = t.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 31.sp, letterSpacing = (-1.2).sp)
                         Text(s.t("biblioteca"), color = t.ink, fontSize = 30.sp, fontWeight = FontWeight.Bold, lineHeight = 31.sp, letterSpacing = (-1.2).sp)
                     }
                     Row(

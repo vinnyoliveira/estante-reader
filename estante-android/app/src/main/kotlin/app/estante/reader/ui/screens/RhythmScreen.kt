@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -203,6 +204,24 @@ fun RhythmScreen(data: AppData, streak: Int) {
                             Text(s.t("páginas lidas em {0}", today.year), color = t.ink3, fontSize = 10.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
+                            Row(
+                                Modifier
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(t.card2)
+                                    .border(1.dp, t.line, RoundedCornerShape(11.dp))
+                                    .padding(horizontal = 7.dp, vertical = 3.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                Icon(Icons.Rounded.Check, null, tint = t.rc1, modifier = Modifier.size(10.dp))
+                                Text(
+                                    s.t("{0} lidos", done),
+                                    color = t.ink2,
+                                    fontSize = 8.sp,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            Spacer(Modifier.height(5.dp))
                             Text("$done/$goalBooks", color = t.ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             Text(
                                 s.t(if (monthly) "meta mensal" else "meta anual"),

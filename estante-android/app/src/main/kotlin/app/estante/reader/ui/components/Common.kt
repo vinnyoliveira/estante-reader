@@ -142,6 +142,22 @@ fun EnergyBackground(modifier: Modifier = Modifier, dim: Float = 1f) {
             center = c2,
         )
 
+        // Terceira cor de energia: o encontro das duas primeiras (1 + 1 = 3).
+        val r3 = blobW * 0.42f * grow
+        val c3 = Offset(w * (1f - t.enX) + dx * .6f, h * .18f + dy)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to t.b2.copy(alpha = .14f * dim),
+                    0.72f to Color.Transparent,
+                ),
+                center = c3,
+                radius = r3,
+            ),
+            radius = r3,
+            center = c3,
+        )
+
         if (t.enRing > 0f) {
             val ringRadius = blobW * 0.29f
             rotate(spin, ringCenter) {
@@ -183,8 +199,40 @@ fun EnergyBackground(modifier: Modifier = Modifier, dim: Float = 1f) {
 }
 
 @Composable
-fun FlickerFire(modifier: Modifier = Modifier, tint: Color = Color(0xFFFF8C28)) {
+fun CalmPulse(modifier: Modifier = Modifier) {
     val t = LocalTints.current
+    val infinite = rememberInfiniteTransition(label = "calmPulse")
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            tween(2400, easing = FastOutSlowInEasing),
+            RepeatMode.Reverse,
+        ),
+        label = "calmPulsePhase",
+    )
+    Canvas(modifier.fillMaxWidth().height(4.dp)) {
+        val w = size.width
+        val x = w * (-.4f + 1.8f * phase)
+        drawRoundRect(
+            brush = Brush.linearGradient(
+                listOf(
+                    Color.Transparent,
+                    t.rc1.copy(alpha = .85f),
+                    t.rc2.copy(alpha = .85f),
+                    Color.Transparent,
+                ),
+                start = Offset(x - w * .35f, 0f),
+                end = Offset(x + w * .35f, 0f),
+            ),
+            size = size,
+            cornerRadius = CornerRadius(size.height / 2f, size.height / 2f),
+        )
+    }
+}
+
+@Composable
+fun FlickerFire(modifier: Modifier = Modifier, tint: Color = Color(0xFFFF8C28)) {    val t = LocalTints.current
     val duration = if (t.hardShadow) 1100 else 1800
     val infinite = rememberInfiniteTransition(label = "fire")
     val scale by infinite.animateFloat(
@@ -374,12 +422,25 @@ fun GlassCard(
     val t = LocalTints.current
     val radius = if (t.hardShadow) 8.dp else corner
     val shape = RoundedCornerShape(radius)
+    val borderBrush = if (t.hardShadow) {
+        Brush.linearGradient(listOf(t.ink.copy(alpha = .55f), t.ink.copy(alpha = .20f)))
+    } else {
+        Brush.linearGradient(
+            listOf(
+                Color.White.copy(alpha = if (t.isLight) .92f else .28f),
+                t.rc1.copy(alpha = if (t.isLight) .18f else .26f),
+                t.glassLine.copy(alpha = .35f),
+            ),
+            start = Offset.Zero,
+            end = Offset(700f, 700f),
+        )
+    }
     Box(
         modifier = modifier
             .estanteCardShadow(t, shape, radius)
             .clip(shape)
             .background(color)
-            .border(1.dp, t.glassLine, shape),
+            .border(1.dp, borderBrush, shape),
         content = content,
     )
 }
@@ -532,7 +593,13 @@ fun BookCover(
     Box(
         modifier
             .size(width, height)
-            .estanteCardShadow(t, coverShape, coverCorner, if (t.hardShadow) 5.dp else 3.dp)
+            .then(
+                if (t.hardShadow) {
+                    Modifier.estanteCardShadow(t, coverShape, coverCorner, 5.dp)
+                } else {
+                    Modifier.shadow(7.dp, coverShape, ambientColor = t.shadow, spotColor = t.shadow)
+                },
+            )
             .clip(coverShape)
             .background(Brush.linearGradient(listOf(Color(book.c1), Color(book.c2)))),
     ) {

@@ -2,11 +2,14 @@ package app.estante.reader.ui.screens
 
 import android.widget.Toast
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -45,7 +48,7 @@ import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.FormatQuote
 import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +69,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,16 +79,23 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.estante.reader.epub.Page
@@ -99,15 +110,18 @@ import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GrainOverlay
 import app.estante.reader.ui.components.PageAtmosphere
+import app.estante.reader.ui.components.PageCurl
 import app.estante.reader.ui.components.PageWear
 import app.estante.reader.ui.components.ProgressRing
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.NewsreaderFamily
+import app.estante.reader.ui.theme.EnergyMotion
 import app.estante.reader.ui.theme.ReadingFace
 import app.estante.reader.ui.theme.Spacings
 import app.estante.reader.ui.theme.faceFamily
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private val sheetBackground = Color(0xFF08070C)
@@ -281,13 +295,24 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         pagerSnapDistance = PagerSnapDistance.atMost(1),
                         snapAnimationSpec = tween(520, easing = FastOutSlowInEasing),
                     )
+                    var curlActive by remember(book.id) { mutableStateOf(false) }
+                    var curlProgress by remember(book.id) { mutableFloatStateOf(0f) }
+                    var curlPage by remember(book.id) { mutableIntStateOf(0) }
+                    var pageSize by remember { mutableStateOf(IntSize.Zero) }
+                    val curlScope = rememberCoroutineScope()
                     var lastPageKey by remember(book.id) { mutableStateOf<Int?>(null) }
+                    LaunchedEffect(pages, chapterIndex, pageSize, settings.mode) {
+                        if (curlActive) {
+                            curlActive = false
+                            curlProgress = 0f
+                        }
+                    }
                     LaunchedEffect(pager.currentPage, chapterIndex) {
                         val key = chapterIndex * 100_000 + pager.currentPage
                         if (lastPageKey != null && lastPageKey != key) vm.addPagesRead()
                         lastPageKey = key
                     }
-                    Box(Modifier.fillMaxSize()) {
+                    Box(Modifier.fillMaxSize().onSizeChanged { pageSize = it }) {
                         if (settings.mode == "scroll") {
                             VerticalPager(
                                 state = pager,
@@ -311,8 +336,9 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                 state = pager,
                                 modifier = Modifier
                                     .fillMaxSize()
-                                    .pointerInput(pages.size, pager.currentPage) {
+                                    .pointerInput(pages.size, pager.currentPage, curlActive) {
                                         detectTapGestures { tap ->
+                                            if (curlActive) return@detectTapGestures
                                             interactionTick++
                                             val w = size.width.toFloat()
                                             when {
@@ -336,6 +362,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                             }
                                         }
                                     },
+                                userScrollEnabled = !curlActive,
                                 beyondViewportPageCount = 1,
                                 flingBehavior = fling,
                             ) { index ->
@@ -349,6 +376,127 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                     bodySize = bodySize,
                                     gapEm = gapEm,
                                 )
+                            }
+                        }
+                        if (curlActive) {
+                            val current = curlPage.coerceIn(0, lastIndex)
+                            val next = (current + 1).coerceAtMost(lastIndex)
+                            PageCurl(
+                                progress = { curlProgress },
+                                modifier = Modifier.fillMaxSize(),
+                                next = {
+                                    ReaderPage(
+                                        page = pages[next],
+                                        chapter = chapter,
+                                        chapterIndex = chapterIndex,
+                                        pageIndex = next,
+                                        theme = settings.theme,
+                                        styleFor = styleFor,
+                                        bodySize = bodySize,
+                                        gapEm = gapEm,
+                                    )
+                                },
+                            )
+                        }
+                        if (settings.mode == "page" && pager.currentPage < lastIndex) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomEnd)
+                                    .size(112.dp)
+                                    .semantics {
+                                        contentDescription = s.t("Arraste o canto para virar a página")
+                                        onClick(label = s.t("Próxima página")) {
+                                            interactionTick++
+                                            if (pager.currentPage < lastIndex) {
+                                                pageIndex = pager.currentPage + 1
+                                            }
+                                            true
+                                        }
+                                    }
+                                    .pointerInput(pager.currentPage, lastIndex, chapterIndex, pages.size) {
+                                        awaitEachGesture {
+                                            val down = awaitFirstDown(requireUnconsumed = false)
+                                            var total = Offset.Zero
+                                            var moved = false
+                                            var started = false
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                                val delta = change.positionChange()
+                                                total += delta
+                                                if (!moved && total.getDistance() > viewConfiguration.touchSlop) {
+                                                    moved = true
+                                                    if (pageSize.width > 0) {
+                                                        started = true
+                                                        curlPage = pager.currentPage.coerceIn(0, lastIndex)
+                                                        curlActive = true
+                                                        curlProgress = 0f
+                                                    }
+                                                }
+                                                if (started) {
+                                                    change.consume()
+                                                    val span = (pageSize.width + pageSize.height).coerceAtLeast(1)
+                                                    curlProgress = (curlProgress - (delta.x + delta.y) / span * 2.2f)
+                                                        .coerceIn(0f, 1f)
+                                                }
+                                                if (!change.pressed) {
+                                                    if (started) {
+                                                        val target = if (curlProgress > .3f) 1f else 0f
+                                                        curlScope.launch {
+                                                            animate(
+                                                                initialValue = curlProgress,
+                                                                targetValue = target,
+                                                                animationSpec = tween(
+                                                                    if (target == 1f) 420 else 260,
+                                                                    easing = if (target == 1f) EnergyMotion.EaseEmerge else EnergyMotion.EaseRecede,
+                                                                ),
+                                                            ) { value, _ -> curlProgress = value }
+                                                            if (target == 1f) {
+                                                                pager.scrollToPage((curlPage + 1).coerceAtMost(lastIndex))
+                                                            }
+                                                            curlProgress = 0f
+                                                            curlActive = false
+                                                        }
+                                                    } else if (!moved) {
+                                                        interactionTick++
+                                                        if (pager.currentPage < lastIndex) {
+                                                            pageIndex = pager.currentPage + 1
+                                                        } else if (chapterIndex < book.chapters.lastIndex) {
+                                                            chapterIndex++; anchor = 0; pageIndex = 0
+                                                        }
+                                                    }
+                                                    break
+                                                }
+                                            }
+                                        }
+                                    },
+                            ) {
+                                if (!curlActive) {
+                                    Canvas(Modifier.align(Alignment.BottomEnd).size(38.dp)) {
+                                        val w = size.width
+                                        val h = size.height
+                                        val fold = Path().apply {
+                                            moveTo(w, h * .42f)
+                                            quadraticTo(w * .72f, h * .72f, w * .42f, h)
+                                            lineTo(w, h)
+                                            close()
+                                        }
+                                        drawPath(
+                                            fold,
+                                            Brush.linearGradient(
+                                                listOf(t.ink.copy(alpha = .10f), t.ink.copy(alpha = .02f)),
+                                                start = Offset(w, h * .42f),
+                                                end = Offset(w, h),
+                                            ),
+                                        )
+                                        drawLine(
+                                            t.ink.copy(alpha = .20f),
+                                            Offset(w * .42f, h),
+                                            Offset(w, h * .42f),
+                                            strokeWidth = 1f,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -371,6 +519,15 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 }
             }
 
+            if (pageCount > 0) {
+                ReaderFooter(
+                    page = pageIndex + 1,
+                    total = pageCount,
+                    ink = t.ink3,
+                    tint = accent1,
+                )
+            }
+
             if (barsShown) {
                 ReaderBottomBar(
                     alpha = if (focusMode) 1f else barAlpha,
@@ -390,7 +547,11 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         }
                     },
                     onAppearance = { interactionTick++; showAppearance = true },
-                    onExit = { interactionTick++; onBack() },
+                    onQuote = {
+                        interactionTick++
+                        vm.addQuote(book, chapterIndex, anchor, textAt(chapter.blocks, anchor, 280))
+                        Toast.makeText(context, s.t("Trecho salvo"), Toast.LENGTH_SHORT).show()
+                    },
                     nextEnabled = pageIndex < pageCount - 1 || chapterIndex < book.chapters.lastIndex,
                     prevEnabled = !(chapterIndex == 0 && pageIndex == 0),
                 )
@@ -456,8 +617,47 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
 }
 
 @Composable
-internal fun ReaderEnergy() {
-    val t = LocalTints.current
+internal fun ReaderFooter(page: Int, total: Int, ink: Color, tint: Color) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(24.dp)
+            .padding(horizontal = 26.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, tint.copy(alpha = .30f), Color.Transparent),
+                    ),
+                ),
+        )
+        Text(
+            "$page / $total",
+            color = ink.copy(alpha = .72f),
+            fontSize = 8.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.4.sp,
+        )
+        Box(
+            Modifier
+                .weight(1f)
+                .height(1.dp)
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(Color.Transparent, tint.copy(alpha = .30f), Color.Transparent),
+                    ),
+                ),
+        )
+    }
+}
+
+@Composable
+internal fun ReaderEnergy() {    val t = LocalTints.current
     if (t.enG1.alpha <= 0f && t.enG2.alpha <= 0f) return
     Canvas(Modifier.fillMaxSize()) {
         val radius = size.width * .60f
@@ -616,7 +816,7 @@ internal fun ReaderBottomBar(
     onPrev: () -> Unit,
     onNext: () -> Unit,
     onAppearance: () -> Unit,
-    onExit: () -> Unit,
+    onQuote: () -> Unit,
     nextEnabled: Boolean,
     prevEnabled: Boolean,
 ) {
@@ -633,7 +833,7 @@ internal fun ReaderBottomBar(
         ReaderBubble(Icons.Rounded.ChevronLeft, LocalStrings.current.t("Página anterior"), ink, enabled = prevEnabled, onClick = onPrev)
         ReaderBubble(Icons.Rounded.TextFields, LocalStrings.current.t("Ajustar aparência do texto"), ink, onClick = onAppearance)
         ReaderBubble(Icons.Rounded.ChevronRight, LocalStrings.current.t("Próxima página"), ink, enabled = nextEnabled, onClick = onNext)
-        ReaderBubble(Icons.Rounded.KeyboardArrowDown, LocalStrings.current.t("Voltar para a estante"), ink, onClick = onExit)
+        ReaderBubble(Icons.Rounded.FormatQuote, LocalStrings.current.t("Guardar trecho da página"), ink, onClick = onQuote)
     }
 }
 
@@ -819,6 +1019,7 @@ private fun androidx.compose.foundation.layout.RowScope.Segment(
     colors: List<Color>,
     onClick: () -> Unit,
 ) {
+    val t = LocalTints.current
     Row(
         modifier
             .fillMaxHeight()
@@ -828,11 +1029,11 @@ private fun androidx.compose.foundation.layout.RowScope.Segment(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, null, tint = if (selected) Color.White else sheetInk.copy(alpha = .65f), modifier = Modifier.size(16.dp))
+        Icon(icon, null, tint = if (selected) t.onPop else sheetInk.copy(alpha = .65f), modifier = Modifier.size(16.dp))
         Spacer(Modifier.width(6.dp))
         Text(
             label,
-            color = if (selected) Color.White else sheetInk.copy(alpha = .65f),
+            color = if (selected) t.onPop else sheetInk.copy(alpha = .65f),
             fontSize = 11.5.sp,
             fontWeight = FontWeight.SemiBold,
         )

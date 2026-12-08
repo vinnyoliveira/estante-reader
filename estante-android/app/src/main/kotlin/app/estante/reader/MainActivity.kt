@@ -1,20 +1,28 @@
 package app.estante.reader
 
 import android.graphics.Color as AndroidColor
+import android.content.Intent
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import app.estante.reader.ui.EstanteApp
 
 class MainActivity : ComponentActivity() {
+    private var importUri by mutableStateOf<Uri?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        importUri = intent?.takeIf { it.action == Intent.ACTION_VIEW }?.data
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT),
@@ -28,8 +36,17 @@ class MainActivity : ComponentActivity() {
         }
         hideSystemBars()
         setContent {
-            EstanteApp()
+            EstanteApp(
+                importUri = importUri,
+                onImportConsumed = { importUri = null },
+            )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.action == Intent.ACTION_VIEW) importUri = intent.data
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

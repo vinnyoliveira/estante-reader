@@ -28,6 +28,7 @@ import app.estante.reader.model.BlockType
 import app.estante.reader.model.Chapter
 import app.estante.reader.model.Settings
 import app.estante.reader.ui.components.PageAtmosphere
+import app.estante.reader.ui.components.PageCurl
 import app.estante.reader.ui.components.PageWear
 import app.estante.reader.ui.theme.EstanteTheme
 import app.estante.reader.ui.theme.LiterataFamily
@@ -51,6 +52,14 @@ private val samplePage = Page(
     chapter = 0,
     slices = sampleChapter.blocks.mapIndexed { index, block -> Slice(index, 0, block.text.length) },
     offset = 0,
+)
+
+private val samplePageNext = Page(
+    chapter = 0,
+    slices = sampleChapter.blocks.drop(4).mapIndexed { index, block ->
+        Slice(index + 4, 0, block.text.length)
+    },
+    offset = sampleChapter.blocks.take(4).sumOf { it.text.length },
 )
 
 @Composable
@@ -92,7 +101,7 @@ private fun ReaderTopPreview() {
 }
 
 @Composable
-private fun ReaderPageFrame(theme: String, page: Int = 0) {
+private fun ReaderPageFrame(theme: String, page: Int = 0, curl: Float? = null) {
     PreviewFrame(theme) {
         val t = LocalTints.current
         val body = TextStyle(
@@ -128,12 +137,20 @@ private fun ReaderPageFrame(theme: String, page: Int = 0) {
                 Box(Modifier.fillMaxWidth(.67f).height(3.dp).background(androidx.compose.ui.graphics.Brush.horizontalGradient(t.pop)))
             }
             Box(Modifier.weight(1f)) {
-                PageAtmosphere(theme, 0, page, Modifier.fillMaxSize())
-                Box(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp)) {
-                    PageBody(samplePage, sampleChapter, styleFor, 18f, 1.25f, Modifier.fillMaxSize())
+                if (curl == null) {
+                    PageContent(theme, samplePage, page, styleFor)
+                } else {
+                    Box(Modifier.fillMaxSize()) {
+                        PageContent(theme, samplePage, 0, styleFor)
+                        PageCurl(
+                            progress = { curl },
+                            modifier = Modifier.fillMaxSize(),
+                            next = { PageContent(theme, samplePageNext, 1, styleFor, topSpace = 220) },
+                        )
+                    }
                 }
-                PageWear(theme, 0, page, Modifier.fillMaxSize())
             }
+            ReaderFooter(page = 3, total = 12, ink = t.ink3, tint = t.rc1)
             ReaderBottomBar(
                 alpha = 1f,
                 ink = t.ink,
@@ -141,11 +158,33 @@ private fun ReaderPageFrame(theme: String, page: Int = 0) {
                 onPrev = {},
                 onNext = {},
                 onAppearance = {},
-                onExit = {},
+                onQuote = {},
                 nextEnabled = true,
                 prevEnabled = true,
             )
         }
+    }
+}
+
+@Composable
+private fun PageContent(
+    theme: String,
+    page: Page,
+    index: Int,
+    styleFor: (BlockType) -> TextStyle,
+    topSpace: Int = 0,
+) {
+    Box(Modifier.fillMaxSize()) {
+        PageAtmosphere(theme, 0, index, Modifier.fillMaxSize())
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 26.dp, vertical = 8.dp)
+                .padding(top = topSpace.dp),
+        ) {
+            PageBody(page, sampleChapter, styleFor, 18f, 1.25f, Modifier.fillMaxSize())
+        }
+        PageWear(theme, 0, index, Modifier.fillMaxSize())
     }
 }
 
@@ -165,6 +204,12 @@ private fun ReaderPergaminhoPreview() {
 @Composable
 private fun ReaderPergaminhoStainPreview() {
     ReaderPageFrame("pergaminho", page = 4)
+}
+
+@Preview(name = "Leitor · foleado", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun ReaderCurlPreview() {
+    ReaderPageFrame("pergaminho", curl = .55f)
 }
 
 @Preview(name = "Leitor · OLED", widthDp = 390, heightDp = 860, showBackground = true)

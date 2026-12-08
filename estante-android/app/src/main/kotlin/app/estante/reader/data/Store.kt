@@ -109,7 +109,8 @@ class Store(private val context: Context) {
 
     fun setProgress(bookId: String, progress: BookProgress) = update { data ->
         val book = data.books.firstOrNull { it.id == bookId }
-        val finished = progress.finished || (book != null && isLastPage(book, progress))
+        val wasFinished = book?.finished == true || (book?.finishedAt ?: 0L) > 0L
+        val finished = wasFinished || progress.finished
         data.copy(
             progress = data.progress + (bookId to progress.copy(finished = finished)),
             books = data.books.map {
@@ -121,10 +122,6 @@ class Store(private val context: Context) {
             },
         )
     }
-
-    private fun isLastPage(book: Book, p: BookProgress): Boolean =
-        p.chapter >= book.chapters.lastIndex &&
-            p.offset >= (book.chapters.lastOrNull()?.charCount ?: 0)
 
     fun updateSettings(transform: (Settings) -> Settings) = update { data ->
         data.copy(settings = transform(data.settings))

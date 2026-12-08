@@ -218,10 +218,10 @@ private fun QuoteFan(quotes: List<Quote>, data: AppData) {
                 quote = quotes[0],
                 data = data,
                 background = Brush.linearGradient(t.pop),
-                textColor = Color.White,
+                textColor = t.onPop,
                 width = 244.dp,
                 height = 292.dp,
-                gradient = true,
+                gradient = false,
             )
         }
     }

@@ -2,6 +2,7 @@ package app.estante.reader.ui.screens
 
 import android.text.Html
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -39,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -51,6 +53,7 @@ import app.estante.reader.i18n.LocalStrings
 import app.estante.reader.model.AppData
 import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.EmptyNote
+import app.estante.reader.ui.components.CalmPulse
 import app.estante.reader.ui.components.GlassCard
 import app.estante.reader.ui.components.pressable
 import app.estante.reader.ui.theme.LocalTints
@@ -88,6 +91,7 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
+    var fieldFocused by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var results by remember { mutableStateOf<List<GutendexBook>>(emptyList()) }
@@ -173,24 +177,39 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            TextField(
-                value = query,
-                onValueChange = { query = it },
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(23.dp)),
-                placeholder = { Text(s.t("Título ou autor"), color = t.ink3, fontSize = 13.sp) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                keyboardActions = KeyboardActions(onSearch = { search() }),
-                colors = TextFieldDefaults.colors(
-                    focusedContainerColor = t.card,
-                    unfocusedContainerColor = t.card,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = t.ink,
-                    unfocusedTextColor = t.ink,
-                    cursorColor = t.rc1,
-                ),
-            )
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(23.dp))
+                    .border(
+                        1.dp,
+                        if (fieldFocused) {
+                            Brush.linearGradient(listOf(t.rc1, t.rc2, Color.Transparent))
+                        } else {
+                            Brush.linearGradient(listOf(t.line, t.line))
+                        },
+                        RoundedCornerShape(23.dp),
+                    ),
+            ) {
+                TextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    modifier = Modifier.fillMaxWidth().onFocusChanged { fieldFocused = it.isFocused },
+                    placeholder = { Text(s.t("Título ou autor"), color = t.ink3, fontSize = 13.sp) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { search() }),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = t.card,
+                        unfocusedContainerColor = t.card,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent,
+                        focusedTextColor = t.ink,
+                        unfocusedTextColor = t.ink,
+                        cursorColor = t.rc1,
+                    ),
+                )
+            }
             Box(
                 Modifier
                     .size(46.dp)
@@ -212,7 +231,11 @@ fun SearchScreen(data: AppData, vm: AppViewModel, onBack: () -> Unit) {
 
         when {
             loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = t.rc1)
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    CalmPulse(Modifier.width(140.dp))
+                    Spacer(Modifier.height(10.dp))
+                    Text(s.t("Buscando…"), color = t.ink3, fontSize = 10.sp)
+                }
             }
             error != null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 EmptyNote(error ?: s.t("Sem internet agora"))

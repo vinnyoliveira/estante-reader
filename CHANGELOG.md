@@ -6,7 +6,7 @@ Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelo
 
 ### Adicionado
 
-- **Foleado no canto**: arraste o canto inferior direito; a página atual é recortada fora da área revelada, a próxima aparece atrás e o verso do papel cobre a dobra com sombra.
+- **Foleado no canto**: arraste o canto inferior direito; a próxima página é desenhada com fundo opaco na área revelada, o verso do papel cobre a dobra com sombra e a página atual continua no pager por baixo.
 - **Numeração de página** no rodapé (`x / y`) com fio de energia.
 - **Trecho da página**: o quarto botão do leitor guarda a página atual na aba Trechos.
 - **“Abrir com” EPUB**: intent-filter `VIEW` + `content` + `application/epub+zip` e tratamento de `onNewIntent`.

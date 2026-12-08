@@ -55,6 +55,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -206,13 +207,6 @@ fun HomeScreen(
                                 color = t.ink3,
                                 fontSize = 11.sp,
                             )
-                        }
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            FlickerFire(modifier = Modifier.size(20.dp))
-                            Text("$streak", color = t.ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -409,13 +403,29 @@ private fun ContinueCard(book: Book, fraction: Float, onOpen: (Book) -> Unit) {
     val s = LocalStrings.current
     val radius = if (t.hardShadow) 8.dp else 28.dp
     val shape = RoundedCornerShape(radius)
+    val infinite = rememberInfiniteTransition(label = "continueHue")
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(9000, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            repeatMode = RepeatMode.Reverse,
+        ),
+        label = "hue",
+    )
     Row(
         Modifier
             .fillMaxWidth()
             .height(86.dp)
             .estanteCardShadow(t, shape, radius, hardOffset = 6.dp)
             .clip(shape)
-            .background(Brush.linearGradient(t.pop))
+            .background(
+                Brush.linearGradient(
+                    colors = t.pop,
+                    start = Offset(-260f + phase * 520f, 0f),
+                    end = Offset(260f + phase * 520f, 600f),
+                ),
+            )
             .pressable { onOpen(book) }
             .padding(start = 11.dp, end = 13.dp),
         verticalAlignment = Alignment.CenterVertically,

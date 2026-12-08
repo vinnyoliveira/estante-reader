@@ -197,3 +197,43 @@ private fun HomeRevistaPreview() {
         HomeScreen(sampleData("revista"), 900, 9, {}, {}, {})
     }
 }
+
+@Preview(name = "Home final · Prisma", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomePrismaFinalPreview() {
+    PreviewFrame("prisma") {
+        HomeScreen(sampleData("prisma"), 1080, 12, {}, {}, {})
+    }
+}
+
+@Preview(name = "Home final · Afterglow", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomeAfterglowFinalPreview() {
+    PreviewFrame("afterglow") {
+        HomeScreen(sampleData("afterglow"), 480, 4, {}, {}, {})
+    }
+}
+
+@Preview(name = "Home final · Pergaminho", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomePergaminhoFinalPreview() {
+    PreviewFrame("pergaminho") {
+        HomeScreen(sampleData("pergaminho"), 600, 3, {}, {}, {})
+    }
+}
+
+@Preview(name = "Home final · Revista", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomeRevistaFinalPreview() {
+    PreviewFrame("revista") {
+        HomeScreen(sampleData("revista"), 900, 9, {}, {}, {})
+    }
+}
+
+@Preview(name = "Home final · Aurora", widthDp = 390, heightDp = 860, showBackground = true)
+@Composable
+private fun HomeAuroraFinalPreview() {
+    PreviewFrame("aurora") {
+        HomeScreen(sampleData("aurora"), 720, 7, {}, {}, {})
+    }
+}

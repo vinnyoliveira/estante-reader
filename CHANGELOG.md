@@ -2,6 +2,25 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.1.3] — 2026-12-08
+
+### Adicionado
+
+- **Tela cheia real**: barras de status/navegação transparentes e ocultas; o modo foco ocupa a tela inteira.
+- **Barra superior do leitor** como o protótipo: capítulo centralizado, anel de porcentagem, timer com fogo, marcador, linha de progresso em gradiente e transparência após 4 s sem interação.
+- **Menu Aa** como o protótipo: folha escura, segmento Página/Rolagem, foco, tamanho, tiles de fonte e de espaçamento, **sem estilos de leitura** (o leitor segue o tema da app).
+- **Virada de página** com `HorizontalPager` (mola/escala) e **Rolagem com snap vertical** de página inteira.
+- **Pergaminho** com grão áspero, manchas/vinco/deterioração em algumas páginas e tipografia serifada na app.
+- **Energia AI Era**: orbs aleatórios animados, blobs com a cor/opacidade do tema, anel cônico e gradientes de canto no leitor.
+- Gradiente do Continuar animado (hue), wobble do leque e halo.
+- Fogo animado no topo, no timer do leitor e na Sequência; **removido do card de meta** na Home.
+- Capturas do leitor, do menu Aa e dos temas finais.
+
+### Corrigido
+
+- Strings e encoding do leitor; cache de compilação/preview.
+- Menu e barra do leitor sem estilos fixos; cores seguem o tema.
+
 ## [0.1.2] — 2026-12-08
 
 ### Adicionado

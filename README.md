@@ -4,7 +4,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 
 > Offline-first, sem conta, sem nuvem. Seus livros, progresso, trechos e hábito ficam no aparelho.
 
-**Baixar:** [APK da versão 0.1.2](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
+**Baixar:** [APK da versão 0.1.3](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
 
 [![Build APK](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/vinnyoliveira/estante-reader)](https://github.com/vinnyoliveira/estante-reader/releases/latest)
@@ -29,6 +29,10 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 | Ritmo · Prisma | Ritmo · Afterglow |
 |---|---|
 | <img src="docs/screenshots/rhythm_prisma.png" width="260" alt="Seu ritmo no tema Prisma" /> | <img src="docs/screenshots/rhythm_afterglow.png" width="260" alt="Seu ritmo no tema Afterglow" /> |
+
+| Leitor · Afterglow | Leitor · Aparência |
+|---|---|
+| <img src="docs/screenshots/reader_page.png" width="260" alt="Leitor no tema Afterglow" /> | <img src="docs/screenshots/reader_menu.png" width="260" alt="Menu de aparência do leitor" /> |
 
 | Aurora | Pergaminho | Revista |
 |---|---|---|

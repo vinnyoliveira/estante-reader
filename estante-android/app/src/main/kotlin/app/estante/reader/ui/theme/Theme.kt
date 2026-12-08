@@ -67,7 +67,7 @@ fun EstanteTheme(themeId: String = "prisma", content: @Composable () -> Unit) {
         ) {
             CompositionLocalProvider(
                 LocalTextStyle provides TextStyle(
-                    fontFamily = UiFont,
+                    fontFamily = if (tints.grain) NewsreaderFamily else UiFont,
                     color = tints.ink,
                     fontSize = 14.sp,
                     lineHeight = 20.sp,

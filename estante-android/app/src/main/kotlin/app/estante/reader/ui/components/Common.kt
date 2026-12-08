@@ -97,6 +97,10 @@ fun EnergyBackground(modifier: Modifier = Modifier, dim: Float = 1f) {
         ),
         label = "spin",
     )
+    val random = remember { java.util.Random(19) }
+    val orbs = remember {
+        List(4) { Triple(random.nextFloat(), random.nextFloat(), 18f + random.nextFloat() * 22f) }
+    }
     Canvas(modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -155,6 +159,24 @@ fun EnergyBackground(modifier: Modifier = Modifier, dim: Float = 1f) {
                     style = Stroke(width = blobW * 0.02f),
                 )
             }
+        }
+        orbs.forEachIndexed { index, orb ->
+            val angle = Math.toRadians((spin + index * 87f + orb.third * 3f).toDouble())
+            val x = (orb.first + 0.05f * kotlin.math.sin(angle).toFloat()) * w
+            val y = (orb.second + 0.05f * kotlin.math.cos(angle).toFloat()) * h
+            val radius = orb.third.dp.toPx()
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colorStops = arrayOf(
+                        0f to t.enC1.copy(alpha = .12f * dim),
+                        .7f to Color.Transparent,
+                    ),
+                    center = Offset(x, y),
+                    radius = radius,
+                ),
+                radius = radius,
+                center = Offset(x, y),
+            )
         }
     }
 }
@@ -305,6 +327,7 @@ fun GradientText(
         text = text,
         modifier = modifier,
         style = style.copy(
+            fontFamily = style.fontFamily ?: androidx.compose.material3.LocalTextStyle.current.fontFamily,
             brush = Brush.linearGradient(colors, start = Offset.Zero, end = Offset(600f, 600f)),
         ),
     )

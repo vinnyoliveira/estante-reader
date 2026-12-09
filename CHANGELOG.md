@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.2.1] — 2026-12-09
+
+### Corrigido
+
+- **Foleado segue o dedo**: o canto acompanha a posição real do toque em vez de uma trajetória fixa; a dobra ganha curvatura, sombra mais suave e brilho de papel.
+- **Conteúdo do EPUB**: números de página (`epub:type="pagebreak"`, `pagenum`), navegação (`toc`/`landmarks`) e elementos `hidden`/`display:none` deixam de entrar no texto.
+- **Formatação**: `<cite>` vira itálico; classes CSS `italic`/`bold`/`emphasis` e `style="font-style/font-weight"` viram estilos inline.
+- Testes de parser para página escondida, TOC, `cite` e CSS inline; teste de dobra para alvo do dedo.
+
 ## [0.2.0] — 2026-12-09
 
 ### Adicionado

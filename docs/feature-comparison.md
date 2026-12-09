@@ -1,4 +1,4 @@
-# Estante 0.2.0 × Shelfish 0.2.0 — engine e funcionalidades
+# Estante 0.2.1 × Shelfish 0.2.0 — engine e funcionalidades
 
 Data: 09/12/2026. Base: `docs/reader-engine-spec.md` (engenharia reversa do APK
 `app.shelfish` 0.2.0), o site oficial `shelfishbooks.com`, as capturas da loja
@@ -26,7 +26,7 @@ frente em biblioteca, busca, DRM, temas e metas.
 
 ## Matriz
 
-| Capacidade | Shelfish 0.2.0 | Estante 0.2.0 | Leitura |
+| Capacidade | Shelfish 0.2.0 | Estante 0.2.1 | Leitura |
 |---|---|---|---|
 | Importar por SAF | Não | Sim (`OpenDocument`) | Estante à frente |
 | Abrir EPUB por “abrir com” | Sim | Sim (`VIEW content://`) | Paridade |

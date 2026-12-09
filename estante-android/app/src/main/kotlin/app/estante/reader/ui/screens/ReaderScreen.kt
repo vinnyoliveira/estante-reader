@@ -320,6 +320,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                     var curlActive by remember(book.id) { mutableStateOf(false) }
                     var curlProgress by remember(book.id) { mutableFloatStateOf(0f) }
                     var curlFade by remember(book.id) { mutableFloatStateOf(1f) }
+                    var curlTarget by remember(book.id) { mutableStateOf(Offset.Zero) }
                     var curlPage by remember(book.id) { mutableIntStateOf(0) }
                     var pageSize by remember { mutableStateOf(IntSize.Zero) }
                     val curlScope = rememberCoroutineScope()
@@ -409,6 +410,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                             PageCurl(
                                 progress = { curlProgress },
                                 modifier = Modifier.fillMaxSize().graphicsLayer { alpha = curlFade },
+                                target = { curlTarget },
                                 current = {
                                     ReaderPage(
                                         page = pages[current],
@@ -440,7 +442,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                             Box(
                                 Modifier
                                     .align(Alignment.BottomEnd)
-                                    .size(132.dp)
+                                    .size(160.dp)
                                     .semantics {
                                         contentDescription = s.t("Arraste o canto para virar a página")
                                         onClick(label = s.t("Próxima página")) {
@@ -470,32 +472,57 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                                         curlActive = true
                                                         curlProgress = 0f
                                                         curlFade = 1f
+                                                        val originX = pageSize.width - size.width
+                                                        val originY = pageSize.height - size.height
+                                                        curlTarget = Offset(
+                                                            (originX + down.position.x + total.x).coerceIn(0f, pageSize.width.toFloat()),
+                                                            (originY + down.position.y + total.y).coerceIn(0f, pageSize.height.toFloat()),
+                                                        )
                                                     }
                                                 }
                                                 if (started) {
                                                     change.consume()
-                                                    val vx = pageSize.width * curlReach(
-                                                        pageSize.width.toFloat(),
-                                                        pageSize.height.toFloat(),
+                                                    val originX = pageSize.width - size.width
+                                                    val originY = pageSize.height - size.height
+                                                    val w = pageSize.width.toFloat()
+                                                    val h = pageSize.height.toFloat()
+                                                    curlTarget = Offset(
+                                                        (originX + down.position.x + total.x).coerceIn(0f, w),
+                                                        (originY + down.position.y + total.y).coerceIn(0f, h),
                                                     )
-                                                    val vy = pageSize.height * .14f
-                                                    val den = (vx * vx + vy * vy).coerceAtLeast(1f)
-                                                    curlProgress = ((-total.x * vx - total.y * vy) / den)
+                                                    val reach = curlReach(w, h)
+                                                    val maxDist = Offset(reach * w, .14f * h).getDistance().coerceAtLeast(1f)
+                                                    curlProgress = (Offset(w - curlTarget.x, h - curlTarget.y).getDistance() / maxDist)
                                                         .coerceIn(0f, 1f)
                                                 }
                                                 if (!change.pressed) {
                                                     if (started) {
-                                                        val target = if (curlProgress > .25f) 1f else 0f
+                                                        val commit = curlProgress > .25f
+                                                        val w = pageSize.width.toFloat()
+                                                        val h = pageSize.height.toFloat()
+                                                        val reach = curlReach(w, h)
+                                                        val end = if (commit) {
+                                                            Offset(w - reach * w, h - .14f * h)
+                                                        } else {
+                                                            Offset(w, h)
+                                                        }
+                                                        val start = curlTarget
                                                         curlScope.launch {
                                                             animate(
-                                                                initialValue = curlProgress,
-                                                                targetValue = target,
+                                                                initialValue = 0f,
+                                                                targetValue = 1f,
                                                                 animationSpec = tween(
-                                                                    if (target == 1f) 380 else 240,
-                                                                    easing = if (target == 1f) EnergyMotion.EaseEmerge else EnergyMotion.EaseRecede,
+                                                                    if (commit) 380 else 240,
+                                                                    easing = if (commit) EnergyMotion.EaseEmerge else EnergyMotion.EaseRecede,
                                                                 ),
-                                                            ) { value, _ -> curlProgress = value }
-                                                            if (target == 1f) {
+                                                            ) { value, _ ->
+                                                                curlTarget = Offset(
+                                                                    start.x + (end.x - start.x) * value,
+                                                                    start.y + (end.y - start.y) * value,
+                                                                )
+                                                                curlProgress = value
+                                                            }
+                                                            if (commit) {
                                                                 launch {
                                                                     animate(
                                                                         initialValue = 1f,
@@ -510,6 +537,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                                             }
                                                             curlFade = 1f
                                                             curlProgress = 0f
+                                                            curlTarget = Offset(w, h)
                                                             curlActive = false
                                                         }
                                                     } else if (!moved) {

@@ -6,7 +6,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 >
 > Comparação técnica com o Shelfish 0.2.0 e com o protótipo 0.3: [`docs/feature-comparison.md`](docs/feature-comparison.md).
 
-**Baixar:** [APK da versão 0.2.0](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
+**Baixar:** [APK da versão 0.2.1](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
 
 [![Build APK](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/vinnyoliveira/estante-reader)](https://github.com/vinnyoliveira/estante-reader/releases/latest)
@@ -187,7 +187,7 @@ O APK de cada versão fica nas **Releases** deste repositório.
 
 ## Changelog
 
-Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.2.0**:
+Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.2.1**:
 
 - Parser XHTML fiel: estilos inline, imagens, entidades e encoding.
 - Foleado de papel com dobra física e verso espelhado.
@@ -208,7 +208,7 @@ Da base 0.1.x:
 
 ---
 
-## Limitações conhecidas (0.2.0)
+## Limitações conhecidas (0.2.1)
 
 - **DMR LCP** ainda não decifra; ADEPT/Kindle não são suportados (por design).
 - **Sem read aloud e recap por IA** nesta versão.

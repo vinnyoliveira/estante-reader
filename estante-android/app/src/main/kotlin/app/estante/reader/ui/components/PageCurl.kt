@@ -35,6 +35,8 @@ internal data class CurlFold(
     val edgeAY: Float,
     val edgeBX: Float,
     val edgeBY: Float,
+    val creaseControlX: Float,
+    val creaseControlY: Float,
 ) {
     val cornerX: Float get() = width
     val cornerY: Float get() = height
@@ -58,22 +60,64 @@ internal fun curlReach(width: Float, height: Float): Float =
 internal fun curlFold(width: Float, height: Float, progress: Float): CurlFold {
     val p = progress.coerceIn(0f, 1f)
     val reach = curlReach(width, height)
-    val targetX = width - p * width * reach
-    val targetY = height - p * height * .14f
-    if (p < .001f) {
-        return CurlFold(width, height, width, height, width, height, width, height)
+    return foldFromTarget(
+        width,
+        height,
+        width - p * width * reach,
+        height - p * height * .14f,
+    )
+}
+
+/** Dobra a partir do dedo; limita o alvo para a mediatriz continuar válida. */
+internal fun curlFoldAt(width: Float, height: Float, targetX: Float, targetY: Float): CurlFold {
+    val reach = curlReach(width, height)
+    var tx = targetX.coerceIn(width - reach * width, width)
+    var ty = targetY.coerceIn(height * .45f, height - height * .02f)
+    val maxDx = kotlin.math.sqrt((height * height - ty * ty).coerceAtLeast(0f))
+    if (width - tx > maxDx) tx = width - maxDx
+    val maxNy = kotlin.math.sqrt((width * width - tx * tx).coerceAtLeast(0f))
+    if (height - ty > maxNy) ty = height - maxNy
+    return foldFromTarget(width, height, tx, ty)
+}
+
+private fun foldFromTarget(width: Float, height: Float, targetX: Float, targetY: Float): CurlFold {
+    if (targetX >= width - .001f || targetY >= height - .001f) {
+        return CurlFold(width, height, width, height, width, height, width, height, width, height)
     }
     val nx = width - targetX
     val ny = height - targetY
     if (nx <= .001f || ny <= .001f) {
-        return CurlFold(width, height, targetX, targetY, width, height, width, height)
+        return CurlFold(width, height, targetX, targetY, width, height, width, height, width, height)
     }
     // Mediatriz: n . (X - M) = 0. Corta a borda direita (x = w) e a base (y = h).
     val mx = (width + targetX) / 2f
     val my = (height + targetY) / 2f
     val ay = (my - (nx * nx) / (2f * ny)).coerceIn(0f, height)
     val bx = (mx - (ny * ny) / (2f * nx)).coerceIn(0f, width)
-    return CurlFold(width, height, targetX, targetY, width, ay, bx, height)
+    val dx = bx - width
+    val dy = height - ay
+    val length = kotlin.math.hypot(dx, dy).coerceAtLeast(1f)
+    val midX = (width + bx) / 2f
+    val midY = (ay + height) / 2f
+    var normalX = -dy / length
+    var normalY = dx / length
+    if (normalX * (width - midX) + normalY * (height - midY) < 0f) {
+        normalX = -normalX
+        normalY = -normalY
+    }
+    val curve = minOf(24f, length * .035f)
+    return CurlFold(
+        width = width,
+        height = height,
+        targetX = targetX,
+        targetY = targetY,
+        edgeAX = width,
+        edgeAY = ay,
+        edgeBX = bx,
+        edgeBY = height,
+        creaseControlX = midX + normalX * curve,
+        creaseControlY = midY + normalY * curve,
+    )
 }
 
 /** Triangulo que foi levantado: dobra + canto original. */
@@ -103,6 +147,7 @@ internal fun flapPath(path: Path, f: CurlFold): Path = path.apply {
 fun PageCurl(
     progress: () -> Float,
     modifier: Modifier = Modifier,
+    target: (() -> Offset)? = null,
     current: @Composable () -> Unit,
     next: @Composable () -> Unit,
 ) {
@@ -112,12 +157,16 @@ fun PageCurl(
     val revealShadow = remember { Path() }
     val flap = remember { Path() }
     val crease = remember { Path() }
+    val fold = { w: Float, h: Float ->
+        val point = target?.invoke()
+        if (point != null) curlFoldAt(w, h, point.x, point.y) else curlFold(w, h, progress())
+    }
     Box(modifier.fillMaxSize().clearAndSetSemantics {}) {
         Box(
             Modifier
                 .fillMaxSize()
                 .drawWithContent {
-                    val f = curlFold(size.width, size.height, progress())
+                    val f = fold(size.width, size.height)
                     if (!f.active) return@drawWithContent
                     clipPath(cornerPath(revealNext, f)) {
                         drawRect(t.bg)
@@ -128,7 +177,7 @@ fun PageCurl(
 
         // Sombra da dobra projetada na pagina de tras.
         Canvas(Modifier.fillMaxSize()) {
-            val f = curlFold(size.width, size.height, progress())
+            val f = fold(size.width, size.height)
             if (!f.active) return@Canvas
             cornerPath(revealShadow, f)
             clipPath(revealShadow) {
@@ -149,7 +198,7 @@ fun PageCurl(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    val f = curlFold(size.width, size.height, progress())
+                    val f = fold(size.width, size.height)
                     transformOrigin = TransformOrigin(
                         (f.edgeAX / size.width).coerceIn(0f, 1f),
                         (f.edgeAY / size.height).coerceIn(0f, 1f),
@@ -161,7 +210,7 @@ fun PageCurl(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer {
-                        val f = curlFold(size.width, size.height, progress())
+                        val f = fold(size.width, size.height)
                         transformOrigin = TransformOrigin(
                             (f.edgeAX / size.width).coerceIn(0f, 1f),
                             (f.edgeAY / size.height).coerceIn(0f, 1f),
@@ -173,7 +222,7 @@ fun PageCurl(
                     Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            val f = curlFold(size.width, size.height, progress())
+                            val f = fold(size.width, size.height)
                             transformOrigin = TransformOrigin(
                                 (f.edgeAX / size.width).coerceIn(0f, 1f),
                                 (f.edgeAY / size.height).coerceIn(0f, 1f),
@@ -185,7 +234,7 @@ fun PageCurl(
                         Modifier
                             .fillMaxSize()
                             .drawWithContent {
-                                val f = curlFold(size.width, size.height, progress())
+                                val f = fold(size.width, size.height)
                                 if (!f.active) return@drawWithContent
                                 clipPath(cornerPath(revealBack, f)) {
                                     drawRect(t.bg)
@@ -198,7 +247,7 @@ fun PageCurl(
         }
 
         Canvas(Modifier.fillMaxSize()) {
-            val f = curlFold(size.width, size.height, progress())
+            val f = fold(size.width, size.height)
             if (!f.active) return@Canvas
             flapPath(flap, f)
             drawPath(
@@ -214,7 +263,8 @@ fun PageCurl(
             )
             crease.rewind()
             crease.moveTo(f.edgeAX, f.edgeAY)
-            crease.lineTo(f.edgeBX, f.edgeBY)
+            crease.quadraticTo(f.creaseControlX, f.creaseControlY, f.edgeBX, f.edgeBY)
+            drawPath(crease, Color.Black.copy(alpha = .10f), style = Stroke(width = 16.dp.toPx()))
             drawPath(crease, Color.Black.copy(alpha = .22f), style = Stroke(width = 5.dp.toPx()))
             drawPath(crease, Color.White.copy(alpha = .30f), style = Stroke(width = 1.2.dp.toPx()))
             drawLine(

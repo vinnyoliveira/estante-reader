@@ -51,6 +51,31 @@ class XhtmlParserTest {
     }
 
     @Test
+    fun filtersPagebreaksHiddenContentAndTocNav() {
+        val html = """
+            <div class="center"><span epub:type="pagebreak">169</span></div>
+            <nav epub:type="toc"><ol><li><a href="#x">Contents</a></li></ol></nav>
+            <p hidden>secret</p>
+            <p>Text</p>
+        """.trimIndent()
+        val blocks = XhtmlParser.parse(html, ::decode)
+        assertEquals(1, blocks.size)
+        assertEquals("Text", blocks.single().text)
+    }
+
+    @Test
+    fun cssClassesAndStylesBecomeInlineStyles() {
+        val html = """<p><span class="italic">x</span> <span style="font-weight: bold">y</span> <cite>Book</cite></p>"""
+        val blocks = XhtmlParser.parse(html, ::decode)
+        val block = blocks.single()
+        assertEquals("x y Book", block.text)
+        assertEquals(3, block.styles.size)
+        assertTrue(block.styles[0].italic)
+        assertTrue(block.styles[1].bold)
+        assertTrue(block.styles[2].italic)
+    }
+
+    @Test
     fun bareLessThanStaysInText() {
         val blocks = XhtmlParser.parse("<p>2 < 3 dollars.</p>", ::decode)
         assertEquals("2 < 3 dollars.", blocks.single().text)

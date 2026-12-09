@@ -48,6 +48,18 @@ class PageCurlTest {
     }
 
     @Test
+    fun targetFoldLimitsTheCornerAndKeepsTheCreaseValid() {
+        val fold = curlFoldAt(width = 400f, height = 800f, targetX = 100f, targetY = 700f)
+        assertTrue(fold.targetX in 0f..400f)
+        assertTrue(fold.targetY in 0f..800f)
+        assertTrue(fold.edgeAY in 0f..800f)
+        assertTrue(fold.edgeBX in 0f..400f)
+        assertTrue(fold.creaseControlX.isFinite())
+        assertTrue(fold.creaseControlY.isFinite())
+        assertFalse(curlFoldAt(400f, 800f, 400f, 800f).active)
+    }
+
+    @Test
     fun draggedCornerStaysInsideThePage() {
         val fold = curlFold(width = 400f, height = 800f, progress = .8f)
         assertTrue(fold.targetX in 0f..400f)

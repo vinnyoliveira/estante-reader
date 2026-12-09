@@ -21,8 +21,10 @@ internal object XhtmlParser {
     )
     private val headingTags = setOf("h1", "h2", "h3", "h4", "h5", "h6")
     private val boldTags = setOf("b", "strong")
-    private val italicTags = setOf("i", "em")
+    private val italicTags = setOf("i", "em", "cite")
     private val dropTags = setOf("head", "script", "style", "title", "math")
+
+    private data class InlineFlags(val bold: Boolean, val italic: Boolean)
 
     fun parse(
         raw: String,
@@ -40,6 +42,7 @@ internal object XhtmlParser {
         var skipTag: String? = null
         var skipDepth = 0
         var listItem = false
+        val spanStack = ArrayDeque<InlineFlags>()
 
         fun append(text: String) {
             if (text.isEmpty()) return
@@ -156,6 +159,13 @@ internal object XhtmlParser {
                 }
                 continue
             }
+            if (!closing && shouldSkip(body)) {
+                if (!selfClosing) {
+                    skipTag = name
+                    skipDepth = 1
+                }
+                continue
+            }
             if (name in dropTags && !closing) {
                 if (!selfClosing) {
                     skipTag = name
@@ -195,6 +205,19 @@ internal object XhtmlParser {
                 }
                 name in italicTags -> if (!selfClosing) {
                     if (closing) italicDepth = (italicDepth - 1).coerceAtLeast(0) else italicDepth++
+                }
+                name == "span" -> if (!selfClosing) {
+                    if (closing) {
+                        spanStack.removeLastOrNull()?.let { flags ->
+                            if (flags.bold) boldDepth = (boldDepth - 1).coerceAtLeast(0)
+                            if (flags.italic) italicDepth = (italicDepth - 1).coerceAtLeast(0)
+                        }
+                    } else {
+                        val flags = inlineFlags(body)
+                        spanStack.addLast(flags)
+                        if (flags.bold) boldDepth++
+                        if (flags.italic) italicDepth++
+                    }
                 }
                 name in headingTags -> if (!selfClosing) {
                     if (closing) {
@@ -237,6 +260,37 @@ internal object XhtmlParser {
         }
         flush()
         return blocks
+    }
+
+    private fun shouldSkip(body: String): Boolean {
+        val type = attr(body, "epub:type")?.lowercase().orEmpty()
+        val role = attr(body, "role")?.lowercase().orEmpty()
+        val cls = attr(body, "class")?.lowercase().orEmpty()
+        val style = attr(body, "style")?.lowercase()?.replace(" ", "").orEmpty()
+        return type.split(Regex("\\s+")).any { it in setOf("pagebreak", "page-list", "toc", "landmarks") } ||
+            role == "doc-pagebreak" ||
+            cls.split(Regex("\\s+")).any {
+                it.contains("pagebreak") || it == "pagenum" || it == "page-number" || it == "page-num"
+            } ||
+            Regex("""(?:^|\s)hidden(?:\s|=|/|$)""", RegexOption.IGNORE_CASE).containsMatchIn(body) ||
+            attr(body, "aria-hidden")?.equals("true", ignoreCase = true) == true ||
+            style.contains("display:none") ||
+            style.contains("visibility:hidden")
+    }
+
+    private fun inlineFlags(body: String): InlineFlags {
+        val cls = attr(body, "class")?.lowercase().orEmpty().split(Regex("\\s+"))
+        val style = attr(body, "style")?.lowercase()?.replace(" ", "").orEmpty()
+        val bold = cls.any { it in setOf("bold", "strong", "b") } ||
+            style.contains("font-weight:bold") ||
+            style.contains("font-weight:600") ||
+            style.contains("font-weight:700") ||
+            style.contains("font-weight:800") ||
+            style.contains("font-weight:900")
+        val italic = cls.any { it in setOf("italic", "em", "emphasis", "i") } ||
+            style.contains("font-style:italic") ||
+            style.contains("font-style:oblique")
+        return InlineFlags(bold, italic)
     }
 
     private fun merge(styles: List<InlineStyle>): List<InlineStyle> {

@@ -75,6 +75,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
@@ -185,12 +186,14 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     var showAppearance by remember { mutableStateOf(false) }
     var showToc by remember { mutableStateOf(false) }
     var focusMode by remember { mutableStateOf(settings.focus) }
-    var barsVisible by remember { mutableStateOf(true) }
+    // Abre com o chrome visível por alguns segundos, depois entra em imersão (Shelfish).
+    var barsVisible by remember(book.id) { mutableStateOf(true) }
     var interactionTick by remember { mutableIntStateOf(0) }
     var barsDimmed by remember { mutableStateOf(false) }
     var sessionSeconds by remember { mutableIntStateOf(0) }
     var tocTab by remember { mutableIntStateOf(0) }
     var pageCount by remember { mutableIntStateOf(0) }
+    var pageChars by remember { mutableIntStateOf(0) }
     var ttsOn by remember { mutableStateOf(false) }
     var ttsRange by remember { mutableStateOf<IntRange?>(null) }
     var ttsDone by remember { mutableIntStateOf(0) }
@@ -212,7 +215,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     val density = LocalDensity.current
     val before = remember(chapterIndex) { book.chapters.take(chapterIndex).sumOf { it.charCount } }
     val overall = ((before + anchor).toFloat() / book.totalChars.coerceAtLeast(1)).coerceIn(0f, 1f)
-    val barsShown = !focusMode || barsVisible
+    val barsShown = barsVisible
     val gapPx = with(density) { (bodySize * gapEm).dp.toPx() }
     val bodyLinePx = with(density) { (bodySize * lineFactor).sp.toPx() }
 
@@ -231,9 +234,10 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
         delay(4000)
         barsDimmed = true
     }
-    LaunchedEffect(focusMode, barsVisible) {
-        if (focusMode && barsVisible) {
-            delay(4000)
+    // Leitura imersiva: o chrome some sozinho depois de alguns segundos.
+    LaunchedEffect(barsVisible, interactionTick) {
+        if (barsVisible) {
+            delay(5000)
             barsVisible = false
         }
     }
@@ -248,9 +252,16 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
 
     Box(Modifier.fillMaxSize().background(bg)) {
         ReaderEnergy()
-        Column(Modifier.fillMaxSize()) {
+        Box(Modifier.fillMaxSize()) {
             if (barsShown) {
-                Column(Modifier.graphicsLayer { alpha = if (focusMode) 1f else barAlpha }) {
+                Column(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(2f)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = .92f), Color.Transparent)))
+                        .graphicsLayer { alpha = barAlpha },
+                ) {
                     ReaderTopBar(
                         title = chapter.title.ifBlank { s.t("Capítulo {0}", chapterIndex + 1) },
                         progress = overall,
@@ -278,9 +289,9 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 }
             }
 
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            BoxWithConstraints(Modifier.fillMaxSize()) {
                 val widthPx = with(LocalDensity.current) { (maxWidth - 52.dp).roundToPx() }
-                val heightPx = with(LocalDensity.current) { (maxHeight - 16.dp).roundToPx() }
+                val heightPx = with(LocalDensity.current) { (maxHeight - 88.dp).roundToPx() }
                 val pages = remember(chapterIndex, widthPx, heightPx, settings.face, settings.fontScale, settings.spacing, bg) {
                     Paginator.paginate(
                         chapterIndex = chapterIndex,
@@ -297,6 +308,13 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 }
                 LaunchedEffect(pages) {
                     pageCount = pages.size
+                    // Shelfish pagina o livro inteiro a partir da densidade da página,
+                    // não só o capítulo. Mesma ideia aqui: página global = chars por página.
+                    pageChars = pages
+                        .map { p -> p.slices.sumOf { it.end - it.start } }
+                        .filter { it > 0 }
+                        .sorted()
+                        .let { if (it.isEmpty()) 0 else it[it.size / 2] }
                     if (pages.isNotEmpty()) {
                         pageIndex = pages.indexOfLast { it.offset <= anchor }.coerceAtLeast(0)
                     }
@@ -382,7 +400,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                                     }
                                                 }
                                                 else -> {
-                                                    if (focusMode) barsVisible = !barsVisible else barsVisible = true
+                                                    barsVisible = !barsVisible
                                                 }
                                             }
                                         }
@@ -652,48 +670,55 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                 }
             }
 
-            if (ttsOn) {
-                CalmPulse(Modifier.padding(horizontal = 26.dp))
-            }
-
-            if (pageCount > 0) {
-                ReaderFooter(
-                    page = pageIndex + 1,
-                    total = pageCount,
-                    ink = t.ink3,
-                    tint = accent1,
-                )
-            }
-
             if (barsShown) {
-                ReaderBottomBar(
-                    alpha = if (focusMode) 1f else barAlpha,
-                    ink = ink,
-                    tint = accent1,
-                    onPrev = {
-                        interactionTick++
-                        if (pageIndex > 0) pageIndex-- else if (chapterIndex > 0) {
-                            chapterIndex--; anchor = Int.MAX_VALUE; pageIndex = 0
-                        }
-                    },
-                    onNext = {
-                        interactionTick++
-                        if (pageIndex < pageCount - 1) pageIndex++
-                        else if (chapterIndex < book.chapters.lastIndex) {
-                            chapterIndex++; anchor = 0; pageIndex = 0
-                        }
-                    },
-                    onAppearance = { interactionTick++; showAppearance = true },
-                    onQuote = {
-                        interactionTick++
-                        vm.addQuote(book, chapterIndex, anchor, textAt(chapter.blocks, anchor, 280))
-                        Toast.makeText(context, s.t("Trecho salvo"), Toast.LENGTH_SHORT).show()
-                    },
-                    ttsOn = ttsOn,
-                    onTts = { interactionTick++; ttsOn = !ttsOn },
-                    nextEnabled = pageIndex < pageCount - 1 || chapterIndex < book.chapters.lastIndex,
-                    prevEnabled = !(chapterIndex == 0 && pageIndex == 0),
-                )
+                Column(
+                    Modifier
+                        .align(Alignment.BottomCenter)
+                        .zIndex(2f)
+                        .fillMaxWidth()
+                        .background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = .92f), bg)))
+                        .graphicsLayer { alpha = barAlpha },
+                ) {
+                    if (ttsOn) CalmPulse(Modifier.padding(horizontal = 26.dp))
+                    if (pageCount > 0) {
+                        val bookPages = if (pageChars > 0) ((book.totalChars + pageChars - 1) / pageChars).coerceAtLeast(1) else pageCount
+                        val bookPage = if (pageChars > 0) ((before + anchor) / pageChars + 1).coerceIn(1, bookPages) else pageIndex + 1
+                        ReaderFooter(
+                            page = bookPage,
+                            total = bookPages,
+                            ink = t.ink3,
+                            tint = accent1,
+                        )
+                    }
+                    ReaderBottomBar(
+                        alpha = 1f,
+                        ink = ink,
+                        tint = accent1,
+                        onPrev = {
+                            interactionTick++
+                            if (pageIndex > 0) pageIndex-- else if (chapterIndex > 0) {
+                                chapterIndex--; anchor = Int.MAX_VALUE; pageIndex = 0
+                            }
+                        },
+                        onNext = {
+                            interactionTick++
+                            if (pageIndex < pageCount - 1) pageIndex++
+                            else if (chapterIndex < book.chapters.lastIndex) {
+                                chapterIndex++; anchor = 0; pageIndex = 0
+                            }
+                        },
+                        onAppearance = { interactionTick++; showAppearance = true },
+                        onQuote = {
+                            interactionTick++
+                            vm.addQuote(book, chapterIndex, anchor, textAt(chapter.blocks, anchor, 280))
+                            Toast.makeText(context, s.t("Trecho salvo"), Toast.LENGTH_SHORT).show()
+                        },
+                        ttsOn = ttsOn,
+                        onTts = { interactionTick++; ttsOn = !ttsOn },
+                        nextEnabled = pageIndex < pageCount - 1 || chapterIndex < book.chapters.lastIndex,
+                        prevEnabled = !(chapterIndex == 0 && pageIndex == 0),
+                    )
+                }
             }
         }
         if (t.grain) {
@@ -842,7 +867,7 @@ private fun ReaderPage(
             styleFor = styleFor,
             bodySize = bodySize,
             gapEm = gapEm,
-            modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 44.dp),
             highlight = highlight,
         )
         PageWear(theme, chapterIndex, pageIndex, Modifier.fillMaxSize())

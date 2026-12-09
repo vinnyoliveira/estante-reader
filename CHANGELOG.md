@@ -2,6 +2,25 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.3.0] — 2026-12-09
+
+### Adicionado
+
+- **Leitura imersiva (paridade Shelfish 0.4.3)**: o leitor abre com o chrome
+  visível por 5 s e depois entra em imersão; um toque no centro alterna
+  topo/rodapé/dock. As barras agora são sobrepostas com scrim em degradê, então
+  mostrar/esconder não repagina o texto.
+- **Numeração de página do livro**: o rodapé mostra `X de Y` do livro inteiro
+  (densidade da página × `totalChars`), não `1 / 3` do capítulo.
+- `docs/shelfish-0.4.3-delta.md`: motor, schema do `state.json`, prefs,
+  leitor, metas, importação e o que a 0.4.3 removeu (seletor de virada de
+  página), com evidência estática + runtime.
+
+### Corrigido
+
+- O chrome do leitor não empurra mais o conteúdo: a área de leitura tem altura
+  fixa, então virar página não desloca o texto ao esconder as barras.
+
 ## [0.2.1] — 2026-12-09
 
 ### Corrigido

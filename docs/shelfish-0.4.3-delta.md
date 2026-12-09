@@ -161,7 +161,7 @@ it and today's reading goal behind".
 | Capacidade | Shelfish 0.4.3 | Estante |
 |---|---|---|
 | Chrome do leitor | imersivo; some ao tocar, volta com toque | **adotado**: abre visível, some em 5 s, toque alterna |
-| Numeração | página **do livro** (`953 of 1057`) | **adotado**: `X de Y` do livro (densidade da página) |
+| Numeração | página **do livro** (`953 of 1057`) | **adotado**: `X / Y` do livro (densidade da página) |
 | Páginas restantes no capítulo | sim, no topo | não (o topo mostra capítulo + %) |
 | Menu de leitura | folha com 5 ações | dock fixo de 5 ações (agora sobreposto, sem reflow) |
 | Virada de página | sem curl em 0.4.3 | curl próprio com dobra/verso + toque nas bordas |
@@ -179,6 +179,9 @@ biblioteca e faz cada gravação reescrever megabytes. O modelo do Shelfish
 (metadados no estado, texto no `.epub`, posição = `chapter + offset`) é o
 destino. É uma migração de armazenamento, não um ajuste de tela — fica para um
 PR próprio.
+
+Capturas desta build: `docs/screenshots/reader_immersive.jpg` (imersão),
+`reader_chrome.jpg` (chrome com `1 / 3098`) e `reader_curl.png` (foleado).
 
 ## 4. Limitações desta análise
 

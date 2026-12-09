@@ -259,7 +259,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         .align(Alignment.TopCenter)
                         .zIndex(2f)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(bg, bg.copy(alpha = .92f), Color.Transparent)))
+                        .background(Brush.verticalGradient(0f to bg, .72f to bg, 1f to Color.Transparent))
                         .graphicsLayer { alpha = barAlpha },
                 ) {
                     ReaderTopBar(
@@ -676,7 +676,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         .align(Alignment.BottomCenter)
                         .zIndex(2f)
                         .fillMaxWidth()
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, bg.copy(alpha = .92f), bg)))
+                        .background(Brush.verticalGradient(0f to Color.Transparent, .28f to bg, 1f to bg))
                         .graphicsLayer { alpha = barAlpha },
                 ) {
                     if (ttsOn) CalmPulse(Modifier.padding(horizontal = 26.dp))
@@ -802,8 +802,8 @@ internal fun ReaderFooter(page: Int, total: Int, ink: Color, tint: Color) {
         )
         Text(
             "$page / $total",
-            color = ink.copy(alpha = .72f),
-            fontSize = 8.5.sp,
+            color = ink.copy(alpha = .82f),
+            fontSize = 10.sp,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = 1.4.sp,
         )

@@ -6,9 +6,10 @@ import androidx.compose.ui.unit.Constraints
 import app.estante.reader.model.Block
 import app.estante.reader.model.BlockType
 import app.estante.reader.model.Chapter
+import app.estante.reader.model.annotated
 
 /** Trecho de um bloco que cabe numa página. */
-data class Slice(val block: Int, val start: Int, val end: Int)
+data class Slice(val block: Int, val start: Int, val end: Int, val height: Int = 0, val width: Int = 0)
 
 /** Página = fatias de blocos do mesmo capítulo. offset é o caractere inicial no capítulo. */
 data class Page(
@@ -56,13 +57,38 @@ object Paginator {
         var beforeChars = 0
         for (bi in chapter.blocks.indices) {
             val block = chapter.blocks[bi]
+            if (block.type == BlockType.Image && block.image != null) {
+                val gap = if (slices.isEmpty()) 0f else blockGapPx
+                val naturalWidth = if (block.imageWidth > 0) {
+                    minOf(
+                        width.toFloat(),
+                        maxOf(block.imageWidth * 1.5f, width * .18f),
+                    )
+                } else {
+                    width.toFloat()
+                }
+                val naturalHeight = if (block.imageWidth > 0) {
+                    naturalWidth * block.imageHeight / block.imageWidth
+                } else {
+                    naturalWidth
+                }
+                val display = minOf(naturalHeight, height * .92f).coerceAtLeast(1f)
+                if (slices.isNotEmpty() && used + gap + display > height) flush()
+                if (slices.isEmpty()) pageStart = beforeChars
+                val gapNow = if (slices.isEmpty()) 0f else blockGapPx
+                slices.add(Slice(bi, 0, 0, display.toInt(), naturalWidth.toInt()))
+                offsets.add(beforeChars)
+                used += gapNow + display
+                beforeChars += block.text.length
+                continue
+            }
             val style = when (block.type) {
                 BlockType.Heading -> heading
                 BlockType.Quote -> quote
                 else -> body
             }
             val layout = measurer.measure(
-                text = block.text,
+                text = block.annotated(),
                 style = style,
                 constraints = Constraints(maxWidth = width),
                 maxLines = Int.MAX_VALUE,

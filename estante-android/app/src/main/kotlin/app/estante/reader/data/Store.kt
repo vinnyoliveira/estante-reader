@@ -90,14 +90,19 @@ class Store(private val context: Context) {
         data.copy(books = books + data.books)
     }
 
-    fun removeBook(id: String) = update { data ->
-        data.copy(
-            books = data.books.filterNot { it.id == id },
-            progress = data.progress - id,
-            marks = data.marks.filterNot { it.bookId == id },
-            quotes = data.quotes.filterNot { it.bookId == id },
-            lastId = if (data.lastId == id) null else data.lastId,
-        )
+    fun removeBook(id: String) {
+        runCatching { File(context.filesDir, "books/$id.epub").delete() }
+        runCatching { File(context.filesDir, "covers/$id.jpg").delete() }
+        runCatching { File(context.filesDir, "images/$id").deleteRecursively() }
+        update { data ->
+            data.copy(
+                books = data.books.filterNot { it.id == id },
+                progress = data.progress - id,
+                marks = data.marks.filterNot { it.bookId == id },
+                quotes = data.quotes.filterNot { it.bookId == id },
+                lastId = if (data.lastId == id) null else data.lastId,
+            )
+        }
     }
 
     fun openBook(id: String) = update { data ->

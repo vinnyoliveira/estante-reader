@@ -2,6 +2,34 @@
 
 Todas as mudanças relevantes deste projeto. Formato baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/); versionamento [SemVer](https://semver.org/lang/pt-BR/).
 
+## [0.2.0] — 2026-12-09
+
+### Adicionado
+
+- **Leitor de EPUB fiel ao XHTML**: `XhtmlParser` preserva ordem de parágrafos, títulos, citações, listas e `<br>`; ignora `head/script/style/title/math`; respeita entidades HTML e o `encoding` declarado no arquivo.
+- **Negrito e itálico inline** (`InlineStyle` + `AnnotatedString`) na medição e no desenho.
+- **Imagens no fluxo**: extração para `filesDir/images/<bookId>/`, medição por proporção, teto de 92% da página e desenho com `ContentScale.Fit`.
+- **TTS do sistema** com destaque da frase falada (`onRangeStart`), virada automática de página/capítulo e botão de fones no dock.
+- **Foleado de papel** com dobra física (mediatriz entre canto original e canto arrastado), próxima página na área levantada, **verso espelhado** da página atual, sombra e brilho de borda.
+- `CalmPulse` da identidade AI Era enquanto a leitura em voz alta está ativa.
+- Testes JVM para a geometria do foleado e para o parser XHTML.
+
+### Alterado
+
+- Capítulos com menos de 600 caracteres passam a ser mesclados ao **próximo** capítulo, como no Shelfish.
+- O dock do leitor tem cinco ações (anterior, aparência, próxima, ouvir, trecho) em botões de 52 dp.
+- Versão do app para 0.2.0 (versionCode 8).
+
+### Corrigido
+
+- Texto de EPUB não mostra mais tags cruas, entidades `&nbsp;`/`&amp;` nem perde acentos por encoding errado.
+- Espaços/quebras de linha do HTML não deformam mais a paginação; `<br/><br/>` preserva a estrofe e um `<` literal não engole o resto do parágrafo.
+- Os estilos inline continuam alinhados depois do `trim` e das quebras de linha.
+- Foleado: em paisagem/tablet o alcance do canto é limitado para a dobra não sair pela borda superior.
+- Imagens pequenas não são mais esticadas para a largura inteira; a decodificação ocorre fora da thread principal com cache em memória.
+- TTS divide páginas longas em blocos de até 3.500 caracteres, evitando o silêncio sem callback.
+- Importação que falha remove capa e imagens extraídas, além do `.epub`.
+
 ## [0.1.6] — 2026-12-08
 
 ### Adicionado

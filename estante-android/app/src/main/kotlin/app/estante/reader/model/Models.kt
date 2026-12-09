@@ -6,9 +6,21 @@ import kotlinx.serialization.Serializable
 enum class BlockType { Heading, Body, Quote, Image }
 
 @Serializable
+data class InlineStyle(
+    val start: Int,
+    val end: Int,
+    val bold: Boolean = false,
+    val italic: Boolean = false,
+)
+
+@Serializable
 data class Block(
     val type: BlockType = BlockType.Body,
     val text: String = "",
+    val styles: List<InlineStyle> = emptyList(),
+    val image: String? = null,
+    val imageWidth: Int = 0,
+    val imageHeight: Int = 0,
 )
 
 @Serializable

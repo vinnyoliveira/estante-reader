@@ -11,117 +11,224 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import app.estante.reader.ui.theme.LocalTints
+import kotlin.math.atan2
+import kotlin.math.min
 
+/**
+ * Dobra de canto fisicamente correta: a dobra e a mediatriz entre o canto
+ * original (w,h) e o canto arrastado (target). A parte dobrada da pagina e o
+ * triangulo entre a dobra e o canto; o verso e essa mesma area espelhada.
+ */
 internal data class CurlFold(
-    val foldX: Float,
-    val foldY: Float,
-    val controlX: Float,
-    val controlY: Float,
-    val backX: Float,
-    val backY: Float,
-)
+    val width: Float,
+    val height: Float,
+    val targetX: Float,
+    val targetY: Float,
+    val edgeAX: Float,
+    val edgeAY: Float,
+    val edgeBX: Float,
+    val edgeBY: Float,
+) {
+    val cornerX: Float get() = width
+    val cornerY: Float get() = height
+    val active: Boolean get() = targetX < width - .5f || targetY < height - .5f
+    val angleDeg: Float
+        get() = Math.toDegrees(
+            atan2((edgeAY - edgeBY).toDouble(), (edgeAX - edgeBX).toDouble()),
+        ).toFloat()
+    val creaseMidX: Float get() = (edgeAX + edgeBX) / 2f
+    val creaseMidY: Float get() = (edgeAY + edgeBY) / 2f
+}
+
+/**
+ * Quanto o canto pode andar para a esquerda sem a dobra sair pela borda
+ * superior. Em telas largas (paisagem/tablet) o alcance encolhe; no telefone
+ * fica nos 88% de sempre.
+ */
+internal fun curlReach(width: Float, height: Float): Float =
+    if (width <= 0f || height <= 0f) .88f else min(.88f, .50f * height / width)
 
 internal fun curlFold(width: Float, height: Float, progress: Float): CurlFold {
     val p = progress.coerceIn(0f, 1f)
-    val fx = width * (1f - p)
-    val fy = height * (1f - p)
-    return CurlFold(
-        foldX = fx,
-        foldY = fy,
-        controlX = (fx + width) / 2f + width * .06f * p,
-        controlY = (fy + height) / 2f - height * .06f * p,
-        backX = width - width * p * .92f,
-        backY = height - height * p * .92f,
-    )
+    val reach = curlReach(width, height)
+    val targetX = width - p * width * reach
+    val targetY = height - p * height * .14f
+    if (p < .001f) {
+        return CurlFold(width, height, width, height, width, height, width, height)
+    }
+    val nx = width - targetX
+    val ny = height - targetY
+    if (nx <= .001f || ny <= .001f) {
+        return CurlFold(width, height, targetX, targetY, width, height, width, height)
+    }
+    // Mediatriz: n . (X - M) = 0. Corta a borda direita (x = w) e a base (y = h).
+    val mx = (width + targetX) / 2f
+    val my = (height + targetY) / 2f
+    val ay = (my - (nx * nx) / (2f * ny)).coerceIn(0f, height)
+    val bx = (mx - (ny * ny) / (2f * nx)).coerceIn(0f, width)
+    return CurlFold(width, height, targetX, targetY, width, ay, bx, height)
 }
 
-internal fun curlRevealPath(path: Path, f: CurlFold, width: Float, height: Float): Path = path.apply {
+/** Triangulo que foi levantado: dobra + canto original. */
+internal fun cornerPath(path: Path, f: CurlFold): Path = path.apply {
     rewind()
-    moveTo(f.foldX, height)
-    quadraticTo(f.controlX, f.controlY, width, f.foldY)
-    lineTo(width, height)
+    moveTo(f.edgeAX, f.edgeAY)
+    lineTo(f.edgeBX, f.edgeBY)
+    lineTo(f.cornerX, f.cornerY)
     close()
 }
 
-internal fun curlFlapPath(path: Path, f: CurlFold, width: Float, height: Float): Path = path.apply {
+/** Triangulo do verso: dobra + canto arrastado. */
+internal fun flapPath(path: Path, f: CurlFold): Path = path.apply {
     rewind()
-    moveTo(f.foldX, height)
-    quadraticTo(f.controlX, f.controlY, width, f.foldY)
-    lineTo(f.backX, f.backY)
+    moveTo(f.edgeAX, f.edgeAY)
+    lineTo(f.edgeBX, f.edgeBY)
+    lineTo(f.targetX, f.targetY)
     close()
 }
 
 /**
- * Sobreposição do canto dobrado. A página atual continua no pager por baixo;
- * aqui desenhamos a próxima página na região revelada (com fundo opaco), o
- * verso do papel que cobre a dobra e o fade final. `progress` é lido só no
- * desenho para não recompor a página.
+ * Sobreposicao do canto dobrado. A pagina atual continua no pager por baixo;
+ * aqui desenhamos a proxima pagina na area levantada e o verso espelhado da
+ * pagina atual, com sombra na dobra e brilho na borda do papel.
  */
 @Composable
 fun PageCurl(
     progress: () -> Float,
     modifier: Modifier = Modifier,
+    current: @Composable () -> Unit,
     next: @Composable () -> Unit,
 ) {
     val t = LocalTints.current
-    val reveal = remember { Path() }
+    val revealNext = remember { Path() }
+    val revealBack = remember { Path() }
+    val revealShadow = remember { Path() }
     val flap = remember { Path() }
-    val foldPath = remember { Path() }
-    Box(modifier.fillMaxSize()) {
+    val crease = remember { Path() }
+    Box(modifier.fillMaxSize().clearAndSetSemantics {}) {
         Box(
             Modifier
                 .fillMaxSize()
                 .drawWithContent {
                     val f = curlFold(size.width, size.height, progress())
-                    clipPath(curlRevealPath(reveal, f, size.width, size.height)) {
+                    if (!f.active) return@drawWithContent
+                    clipPath(cornerPath(revealNext, f)) {
                         drawRect(t.bg)
                         this@drawWithContent.drawContent()
                     }
                 },
         ) { next() }
 
+        // Sombra da dobra projetada na pagina de tras.
         Canvas(Modifier.fillMaxSize()) {
-            val p = progress()
-            val w = size.width
-            val h = size.height
-            val f = curlFold(w, h, p)
-            if (f.foldX >= w - .5f) return@Canvas
-
-            val fold = foldPath.apply {
-                rewind()
-                moveTo(f.foldX, h)
-                quadraticTo(f.controlX, f.controlY, w, f.foldY)
-            }
-            drawPath(fold, Color.Black.copy(alpha = .18f * p), style = Stroke(width = 18.dp.toPx()))
-            drawPath(fold, Color.Black.copy(alpha = .10f * p), style = Stroke(width = 34.dp.toPx()))
-            curlFlapPath(flap, f, w, h)
-            drawPath(
-                flap,
-                Brush.linearGradient(
-                    colors = listOf(
-                        t.bg,
-                        t.card.copy(alpha = 1f),
-                        t.bg,
+            val f = curlFold(size.width, size.height, progress())
+            if (!f.active) return@Canvas
+            cornerPath(revealShadow, f)
+            clipPath(revealShadow) {
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(Color.Black.copy(alpha = .34f), Color.Transparent),
+                        start = Offset(f.creaseMidX, f.creaseMidY),
+                        end = Offset(f.cornerX, f.cornerY),
                     ),
-                    start = Offset(f.foldX, h),
-                    end = Offset(f.backX, f.backY),
-                ),
-            )
-            drawPath(fold, Color.White.copy(alpha = .22f * p), style = Stroke(width = 1.2f))
-            drawPath(fold, t.ink.copy(alpha = .12f * p), style = Stroke(width = 2.2f))
+                    topLeft = Offset.Zero,
+                    size = size,
+                )
+            }
         }
 
+        // Verso: pagina atual recortada no triangulo dobrado e refletida na dobra.
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
-                    alpha = ((progress() - .86f) / .14f).coerceIn(0f, 1f)
+                    val f = curlFold(size.width, size.height, progress())
+                    transformOrigin = TransformOrigin(
+                        (f.edgeAX / size.width).coerceIn(0f, 1f),
+                        (f.edgeAY / size.height).coerceIn(0f, 1f),
+                    )
+                    rotationZ = f.angleDeg
                 },
-        ) { next() }
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val f = curlFold(size.width, size.height, progress())
+                        transformOrigin = TransformOrigin(
+                            (f.edgeAX / size.width).coerceIn(0f, 1f),
+                            (f.edgeAY / size.height).coerceIn(0f, 1f),
+                        )
+                        scaleY = -1f
+                    },
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            val f = curlFold(size.width, size.height, progress())
+                            transformOrigin = TransformOrigin(
+                                (f.edgeAX / size.width).coerceIn(0f, 1f),
+                                (f.edgeAY / size.height).coerceIn(0f, 1f),
+                            )
+                            rotationZ = -f.angleDeg
+                        },
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .drawWithContent {
+                                val f = curlFold(size.width, size.height, progress())
+                                if (!f.active) return@drawWithContent
+                                clipPath(cornerPath(revealBack, f)) {
+                                    drawRect(t.bg)
+                                    this@drawWithContent.drawContent()
+                                }
+                            },
+                    ) { current() }
+                }
+            }
+        }
+
+        Canvas(Modifier.fillMaxSize()) {
+            val f = curlFold(size.width, size.height, progress())
+            if (!f.active) return@Canvas
+            flapPath(flap, f)
+            drawPath(
+                path = flap,
+                brush = Brush.linearGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = .10f),
+                        Color.Black.copy(alpha = .30f),
+                    ),
+                    start = Offset(f.creaseMidX, f.creaseMidY),
+                    end = Offset(f.targetX, f.targetY),
+                ),
+            )
+            crease.rewind()
+            crease.moveTo(f.edgeAX, f.edgeAY)
+            crease.lineTo(f.edgeBX, f.edgeBY)
+            drawPath(crease, Color.Black.copy(alpha = .22f), style = Stroke(width = 5.dp.toPx()))
+            drawPath(crease, Color.White.copy(alpha = .30f), style = Stroke(width = 1.2.dp.toPx()))
+            drawLine(
+                color = t.ink.copy(alpha = .10f),
+                start = Offset(f.edgeAX, f.edgeAY),
+                end = Offset(f.targetX, f.targetY),
+                strokeWidth = 1.dp.toPx(),
+            )
+            drawLine(
+                color = t.ink.copy(alpha = .10f),
+                start = Offset(f.edgeBX, f.edgeBY),
+                end = Offset(f.targetX, f.targetY),
+                strokeWidth = 1.dp.toPx(),
+            )
+        }
     }
 }

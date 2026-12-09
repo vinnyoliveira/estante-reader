@@ -6,7 +6,7 @@ Leitor de EPUB nativo para Android, em **Kotlin + Jetpack Compose**, com a **eng
 >
 > Comparação técnica com o Shelfish 0.2.0 e com o protótipo 0.3: [`docs/feature-comparison.md`](docs/feature-comparison.md).
 
-**Baixar:** [APK da versão 0.1.6](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
+**Baixar:** [APK da versão 0.2.0](https://github.com/vinnyoliveira/estante-reader/releases/latest) (Android 8.0+)
 
 [![Build APK](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml/badge.svg?branch=main)](https://github.com/vinnyoliveira/estante-reader/actions/workflows/build.yml)
 [![Release](https://img.shields.io/github/v/release/vinnyoliveira/estante-reader)](https://github.com/vinnyoliveira/estante-reader/releases/latest)
@@ -65,6 +65,7 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 - **Sobre este livro**: capa, autor, capítulos, progresso, descrição, "Encontrar este livro" (Open Library) e remover com confirmação.
 
 ### Leitor
+- **Leitor de EPUB fiel ao XHTML**: parágrafos, títulos, citações, listas e `<br>` na ordem certa; entidades e `encoding` respeitados; **negrito/itálico** e **imagens** preservados.
 - **Paginação por linha**, não por parágrafo inteiro: cada página é preenchida até a última linha que cabe. **Corrige os vãos de até 30%** do app anterior.
 - Capítulo sempre começa em página nova; controle de **viúvas e títulos órfãos**.
 - Progresso salvo por **capítulo + offset de caractere** (modelo do app de referência), retomada exata ao reabrir.
@@ -76,8 +77,9 @@ Renderizadas do **Compose Preview** (os mesmos componentes do APK), nos temas Pr
 - **Tela cheia imersiva**, com barras do sistema reveladas por swipe.
 - **Trechos**: salva a página atual como citação; compartilhar/copiar na tela de Trechos.
 - Navegação por **bordas da tela**, swipe horizontal e botões; **modo foco** com toque no meio.
-- **Transição de página** calibrada, de ponta a ponta (sem margem lateral), com snap mais lento; **foleado no canto** (arraste o canto inferior direito) com a próxima página aparecendo atrás.
-- **Numeração de página** no rodapé e **trecho da página** no quarto botão do leitor.
+- **Transição de página** calibrada, de ponta a ponta (sem margem lateral), com snap mais lento; **foleado de papel** no canto inferior direito: a dobra é a mediatriz do canto arrastado, a próxima página aparece na área levantada e o **verso espelhado** da página atual cobre a dobra, com sombra e brilho de borda.
+- **Numeração de página** no rodapé e **trecho da página** no quinto botão do leitor.
+- **Leitura em voz alta** com o TTS do sistema: destaca a frase falada, vira a página sozinho e mostra um pulso de energia AI Era enquanto lê.
 
 ### Temas e personalização
 - **6 temas**: Prisma, Aurora, Afterglow, OLED, Pergaminho e Revista, com tokens de cor, gradientes, sombras e raios fiéis ao Estante.
@@ -185,10 +187,16 @@ O APK de cada versão fica nas **Releases** deste repositório.
 
 ## Changelog
 
-Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.1.6**:
+Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.2.0**:
 
-- Leitor paginado por linha, corrigindo os vãos de 30%.
-- Virada com foleado no canto, próxima página atrás, numeração no rodapé e trecho da página.
+- Parser XHTML fiel: estilos inline, imagens, entidades e encoding.
+- Foleado de papel com dobra física e verso espelhado.
+- Leitura em voz alta (TTS do sistema) com destaque e auto-virada.
+- Numeração no rodapé e trecho da página.
+- Comparação completa com o Shelfish em [`docs/feature-comparison.md`](docs/feature-comparison.md).
+
+Da base 0.1.x:
+
 - “Abrir com” para EPUBs, além do seletor SAF.
 - 6 temas com experiência de leitura, fonte e textura próprias; Pergaminho com papel deteriorado, rasgos e ácaros.
 - Perfil e Seu ritmo com páginas lidas no ano e meta mensal/anual de livros; tag de livros lidos.
@@ -197,11 +205,10 @@ Veja [`CHANGELOG.md`](CHANGELOG.md). Resumo da **0.1.6**:
 - Energia AI Era: borda especular, dock em cápsula, pulso calmo e easings assimétricos.
 - Busca Gutenberg com fallback direto e priorização de idioma.
 - Detecção de DRM (LCP/ADEPT) com mensagens claras.
-- Comparação completa com o Shelfish em [`docs/feature-comparison.md`](docs/feature-comparison.md).
 
 ---
 
-## Limitações conhecidas (0.1.6)
+## Limitações conhecidas (0.2.0)
 
 - **DMR LCP** ainda não decifra; ADEPT/Kindle não são suportados (por design).
 - **Sem read aloud e recap por IA** nesta versão.

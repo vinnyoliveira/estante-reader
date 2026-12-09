@@ -25,13 +25,6 @@ data class ImportResult(val book: Book)
 
 object EpubParser {
 
-    private val blockTags = listOf(
-        "p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "blockquote",
-        "tr", "section", "article", "header", "footer", "figure", "figcaption",
-        "dd", "dt", "pre", "hr", "aside",
-    )
-    private val dropTags = listOf("head", "script", "style", "title", "svg", "math")
-
     suspend fun import(context: Context, uri: Uri): ImportResult = withContext(Dispatchers.IO) {
         val id = UUID.randomUUID().toString()
         val booksDir = File(context.filesDir, "books").apply { mkdirs() }
@@ -43,6 +36,7 @@ object EpubParser {
             parse(context, target, id)
         } catch (t: Throwable) {
             target.delete()
+            cleanup(context, id)
             throw t
         }
     }
@@ -56,8 +50,14 @@ object EpubParser {
             parse(context, target, id)
         } catch (t: Throwable) {
             target.delete()
+            cleanup(context, id)
             throw t
         }
+    }
+
+    private fun cleanup(context: Context, id: String) {
+        runCatching { File(context.filesDir, "covers/$id.jpg").delete() }
+        runCatching { File(context.filesDir, "images/$id").deleteRecursively() }
     }
 
     private fun parse(context: Context, file: File, id: String): ImportResult {
@@ -77,42 +77,43 @@ object EpubParser {
             val description = firstTag(opf, "dc:description")
             val language = firstTag(opf, "dc:language").ifBlank { "pt-BR" }
 
-            val manifest = parseManifest(opf)
-            val spine = parseSpine(opf)
+            val manifest = runCatching { parseManifest(opf) }.getOrElse { parseManifestFallback(opf) }
+                .ifEmpty { parseManifestFallback(opf) }
+            val spine = runCatching { parseSpine(opf) }.getOrElse { parseSpineFallback(opf) }
+                .ifEmpty { parseSpineFallback(opf) }
             val toc = parseToc(zip, opf, manifest, opfDir)
             val coverHref = parseCoverHref(opf, manifest)
 
             val chapters = mutableListOf<Chapter>()
             var index = 0
+            // shortcut: entradas de TOC com #fragmento não dividem um XHTML grande em capítulos;
+            // subir para split por âncora quando um livro real precisar disso.
             for (itemId in spine) {
                 val item = manifest[itemId] ?: continue
                 if (item.mediaType != null && !item.mediaType.contains("html")) continue
+                if (item.properties?.contains("nav") == true) continue
                 val path = resolve(opfDir, item.href)
                 val entry = zip.getEntry(path) ?: zip.getEntry(Uri.decode(path)) ?: continue
                 val raw = readText(zip, entry)
-                val blocks = htmlToBlocks(raw)
+                val blocks = htmlToBlocks(context, zip, raw, id, path.substringBeforeLast('/', ""))
                 if (blocks.isEmpty()) continue
                 index++
                 val tocTitle = toc[normalizeKey(path)]
                 val heading = blocks.firstOrNull { it.type == BlockType.Heading }?.text
                 val chapterTitle = tocTitle ?: heading ?: "Part $index"
-                if (chapters.isNotEmpty() && blocks.sumOf { it.text.length } < 600) {
-                    val previous = chapters.removeAt(chapters.lastIndex)
-                    chapters.add(previous.copy(blocks = previous.blocks + blocks))
-                } else {
-                    chapters.add(Chapter(chapterTitle, blocks))
-                }
+                chapters.add(Chapter(chapterTitle, blocks))
             }
-            if (chapters.isEmpty()) throw IOException("This EPUB has no readable text")
+            val merged = mergeShortChapters(chapters)
+            if (merged.isEmpty()) throw IOException("This EPUB has no readable text")
 
             val coverPath = coverHref?.let { extractCover(context, zip, resolve(opfDir, it), id) }
-            val totalChars = chapters.sumOf { ch -> ch.blocks.sumOf { it.text.length } }
+            val totalChars = merged.sumOf { ch -> ch.blocks.sumOf { it.text.length } }
             val book = Book(
                 id = id,
                 title = clean(title),
                 author = clean(author),
                 description = clean(description),
-                chapters = chapters,
+                chapters = merged,
                 coverPath = coverPath,
                 c1 = 0xFF2A2050,
                 c2 = 0xFF5B3F8E,
@@ -176,6 +177,27 @@ object EpubParser {
         }
         return result
     }
+
+    private fun parseManifestFallback(opf: String): Map<String, ManifestItem> {
+        val result = mutableMapOf<String, ManifestItem>()
+        Regex("""<item\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(opf).forEach { match ->
+            val tag = match.value
+            val id = XhtmlParser.attr(tag, "id") ?: return@forEach
+            val href = XhtmlParser.attr(tag, "href") ?: return@forEach
+            result[id] = ManifestItem(
+                id,
+                href,
+                XhtmlParser.attr(tag, "media-type"),
+                XhtmlParser.attr(tag, "properties"),
+            )
+        }
+        return result
+    }
+
+    private fun parseSpineFallback(opf: String): List<String> =
+        Regex("""<itemref\b[^>]*>""", RegexOption.IGNORE_CASE).findAll(opf)
+            .mapNotNull { XhtmlParser.attr(it.value, "idref") }
+            .toList()
 
     private fun parseToc(
         zip: ZipFile,
@@ -246,34 +268,51 @@ object EpubParser {
         return out.absolutePath
     }
 
-    private fun htmlToBlocks(raw: String): List<Block> {
-        var html = raw
-        dropTags.forEach { tag ->
-            html = html.replace(Regex("(?is)<$tag[^>]*>.*?</$tag>"), " ")
-        }
-        html = html.replace(Regex("(?s)<!--.*?-->"), " ")
-        html = html.replace(Regex("(?i)<br\\s*/?>"), "\n")
-        val tags = blockTags.joinToString("|")
-        html = html.replace(Regex("(?i)</($tags)\\s*>"), "\n")
-        html = html.replace(Regex("(?i)<($tags)\\b[^>]*>")) { "\n[[${it.groupValues[1].lowercase()}]]" }
-        val blocks = mutableListOf<Block>()
-        for (line in html.split('\n')) {
-            val marker = Regex("""^\[\[([a-z0-9]+)]]""").find(line.trim())
-            val tag = marker?.groupValues?.get(1)
-            val body = line.replace(Regex("""\[\[[a-z0-9]+]]"""), " ")
-            val text = clean(body)
-            if (text.isBlank()) continue
-            val type = if (tag != null && tag.startsWith("h") && tag.length == 2) BlockType.Heading else BlockType.Body
-            blocks.add(Block(type, text))
-        }
-        // Sem marcação (HTML muito simples): o primeiro bloco curto vira título.
-        if (blocks.isNotEmpty() && blocks.none { it.type == BlockType.Heading }) {
-            val first = blocks.first()
-            if (first.text.length in 2..80 && !first.text.endsWith(".") && !first.text.endsWith("!") && !first.text.endsWith("?")) {
-                blocks[0] = first.copy(type = BlockType.Heading)
+    private fun htmlToBlocks(
+        context: Context,
+        zip: ZipFile,
+        raw: String,
+        bookId: String,
+        chapterDir: String,
+    ): List<Block> = XhtmlParser.parse(
+        raw = raw,
+        decodeText = { Html.fromHtml(it, Html.FROM_HTML_MODE_LEGACY).toString() },
+        image = { src ->
+            if (src.startsWith("data:") || src.startsWith("http")) null
+            else extractImage(context, zip, resolve(chapterDir, src), bookId)
+        },
+    )
+
+    /** Capítulo curto entra no próximo, como no Shelfish (não no anterior). */
+    private fun mergeShortChapters(input: List<Chapter>): List<Chapter> {
+        val out = mutableListOf<Chapter>()
+        var i = 0
+        while (i < input.size) {
+            val current = input[i]
+            val size = current.blocks.sumOf { it.text.length + if (it.type == BlockType.Image) 400 else 0 }
+            if (size < 600 && i < input.lastIndex) {
+                val next = input[i + 1]
+                out.add(next.copy(blocks = current.blocks + next.blocks))
+                i += 2
+            } else {
+                out.add(current)
+                i++
             }
         }
-        return blocks
+        return out
+    }
+
+    private fun extractImage(context: Context, zip: ZipFile, path: String, bookId: String): ImageData? {
+        val entry = zip.getEntry(path) ?: zip.getEntry(Uri.decode(path)) ?: return null
+        val bytes = zip.getInputStream(entry).use { it.readBytes() }
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+        val dir = File(context.filesDir, "images/$bookId").apply { mkdirs() }
+        val name = UUID.nameUUIDFromBytes("$path:${bytes.size}".toByteArray()).toString() + ".img"
+        val out = File(dir, name)
+        if (!out.exists()) out.writeBytes(bytes)
+        return ImageData(out.absolutePath, options.outWidth, options.outHeight)
     }
 
     private fun clean(value: String): String {
@@ -298,8 +337,17 @@ object EpubParser {
 
     private fun readText(zip: ZipFile, entry: java.util.zip.ZipEntry): String {
         val bytes = zip.getInputStream(entry).use { it.readBytes() }
-        val utf8 = String(bytes, Charsets.UTF_8)
-        return if (utf8.contains('\uFFFD')) String(bytes, Charsets.ISO_8859_1) else utf8
+        val head = String(bytes.copyOf(minOf(bytes.size, 256)), Charsets.ISO_8859_1)
+        val declared = Regex("""encoding\s*=\s*["']([A-Za-z0-9_\-]+)""", RegexOption.IGNORE_CASE)
+            .find(head)?.groupValues?.get(1)
+        val charset = declared?.let { runCatching { java.nio.charset.Charset.forName(it) }.getOrNull() }
+            ?: Charsets.UTF_8
+        val text = String(bytes, charset)
+        return if (charset == Charsets.UTF_8 && text.contains('\uFFFD')) {
+            String(bytes, Charsets.ISO_8859_1)
+        } else {
+            text
+        }
     }
 
     private fun resolve(baseDir: String, href: String): String {

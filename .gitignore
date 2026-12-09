@@ -5,6 +5,7 @@ local.properties
 *.iml
 .idea/
 captures/
+.kotlin/
 estante-android/.gradle/
 estante-android/build/
 estante-android/app/build/

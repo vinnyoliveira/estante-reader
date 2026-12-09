@@ -6,6 +6,7 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -49,6 +50,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CropPortrait
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.StopCircle
 import androidx.compose.material.icons.rounded.SwipeVertical
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -80,11 +83,14 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -106,22 +112,28 @@ import app.estante.reader.model.BlockType
 import app.estante.reader.model.Book
 import app.estante.reader.model.Chapter
 import app.estante.reader.model.Settings
+import app.estante.reader.model.annotated
 import app.estante.reader.ui.AppViewModel
 import app.estante.reader.ui.components.FlickerFire
 import app.estante.reader.ui.components.GrainOverlay
+import app.estante.reader.ui.components.CalmPulse
 import app.estante.reader.ui.components.PageAtmosphere
 import app.estante.reader.ui.components.PageCurl
 import app.estante.reader.ui.components.PageWear
 import app.estante.reader.ui.components.ProgressRing
+import app.estante.reader.ui.components.curlReach
 import app.estante.reader.ui.components.pressable
+import app.estante.reader.ui.components.rememberTtsController
 import app.estante.reader.ui.theme.LocalTints
 import app.estante.reader.ui.theme.NewsreaderFamily
 import app.estante.reader.ui.theme.EnergyMotion
 import app.estante.reader.ui.theme.ReadingFace
 import app.estante.reader.ui.theme.Spacings
 import app.estante.reader.ui.theme.faceFamily
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 private val sheetBackground = Color(0xFF08070C)
@@ -179,6 +191,10 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     var sessionSeconds by remember { mutableIntStateOf(0) }
     var tocTab by remember { mutableIntStateOf(0) }
     var pageCount by remember { mutableIntStateOf(0) }
+    var ttsOn by remember { mutableStateOf(false) }
+    var ttsRange by remember { mutableStateOf<IntRange?>(null) }
+    var ttsDone by remember { mutableIntStateOf(0) }
+    var ttsPending by remember { mutableStateOf(false) }
     val barAlpha by animateFloatAsState(
         targetValue = if (barsDimmed) .35f else 1f,
         animationSpec = tween(450),
@@ -187,6 +203,12 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
     val context = LocalContext.current
     val chapter = book.chapters[chapterIndex]
     val measurer = rememberTextMeasurer()
+    val tts = rememberTtsController(
+        language = book.lang,
+        onRange = { ttsRange = it },
+        onDone = { ttsDone++ },
+        onError = { ttsOn = false },
+    )
     val density = LocalDensity.current
     val before = remember(chapterIndex) { book.chapters.take(chapterIndex).sumOf { it.charCount } }
     val overall = ((before + anchor).toFloat() / book.totalChars.coerceAtLeast(1)).coerceIn(0f, 1f)
@@ -297,6 +319,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                     )
                     var curlActive by remember(book.id) { mutableStateOf(false) }
                     var curlProgress by remember(book.id) { mutableFloatStateOf(0f) }
+                    var curlFade by remember(book.id) { mutableFloatStateOf(1f) }
                     var curlPage by remember(book.id) { mutableIntStateOf(0) }
                     var pageSize by remember { mutableStateOf(IntSize.Zero) }
                     val curlScope = rememberCoroutineScope()
@@ -329,6 +352,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                     styleFor = styleFor,
                                     bodySize = bodySize,
                                     gapEm = gapEm,
+                                    highlight = if (ttsOn && index == pageIndex) ttsRange else null,
                                 )
                             }
                         } else {
@@ -375,6 +399,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                     styleFor = styleFor,
                                     bodySize = bodySize,
                                     gapEm = gapEm,
+                                    highlight = if (ttsOn && index == pageIndex) ttsRange else null,
                                 )
                             }
                         }
@@ -383,7 +408,20 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                             val next = (current + 1).coerceAtMost(lastIndex)
                             PageCurl(
                                 progress = { curlProgress },
-                                modifier = Modifier.fillMaxSize(),
+                                modifier = Modifier.fillMaxSize().graphicsLayer { alpha = curlFade },
+                                current = {
+                                    ReaderPage(
+                                        page = pages[current],
+                                        chapter = chapter,
+                                        chapterIndex = chapterIndex,
+                                        pageIndex = current,
+                                        theme = settings.theme,
+                                        styleFor = styleFor,
+                                        bodySize = bodySize,
+                                        gapEm = gapEm,
+                                        highlight = if (ttsOn) ttsRange else null,
+                                    )
+                                },
                                 next = {
                                     ReaderPage(
                                         page = pages[next],
@@ -402,7 +440,7 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                             Box(
                                 Modifier
                                     .align(Alignment.BottomEnd)
-                                    .size(112.dp)
+                                    .size(132.dp)
                                     .semantics {
                                         contentDescription = s.t("Arraste o canto para virar a página")
                                         onClick(label = s.t("Próxima página")) {
@@ -431,29 +469,46 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                                                         curlPage = pager.currentPage.coerceIn(0, lastIndex)
                                                         curlActive = true
                                                         curlProgress = 0f
+                                                        curlFade = 1f
                                                     }
                                                 }
                                                 if (started) {
                                                     change.consume()
-                                                    val span = (pageSize.width + pageSize.height).coerceAtLeast(1)
-                                                    curlProgress = (curlProgress - (delta.x + delta.y) / span * 2.2f)
+                                                    val vx = pageSize.width * curlReach(
+                                                        pageSize.width.toFloat(),
+                                                        pageSize.height.toFloat(),
+                                                    )
+                                                    val vy = pageSize.height * .14f
+                                                    val den = (vx * vx + vy * vy).coerceAtLeast(1f)
+                                                    curlProgress = ((-total.x * vx - total.y * vy) / den)
                                                         .coerceIn(0f, 1f)
                                                 }
                                                 if (!change.pressed) {
                                                     if (started) {
-                                                        val target = if (curlProgress > .3f) 1f else 0f
+                                                        val target = if (curlProgress > .25f) 1f else 0f
                                                         curlScope.launch {
                                                             animate(
                                                                 initialValue = curlProgress,
                                                                 targetValue = target,
                                                                 animationSpec = tween(
-                                                                    if (target == 1f) 420 else 260,
+                                                                    if (target == 1f) 380 else 240,
                                                                     easing = if (target == 1f) EnergyMotion.EaseEmerge else EnergyMotion.EaseRecede,
                                                                 ),
                                                             ) { value, _ -> curlProgress = value }
                                                             if (target == 1f) {
-                                                                pager.scrollToPage((curlPage + 1).coerceAtMost(lastIndex))
+                                                                launch {
+                                                                    animate(
+                                                                        initialValue = 1f,
+                                                                        targetValue = 0f,
+                                                                        animationSpec = tween(300, easing = EnergyMotion.EaseRecede),
+                                                                    ) { value, _ -> curlFade = value }
+                                                                }
+                                                                pager.animateScrollToPage(
+                                                                    (curlPage + 1).coerceAtMost(lastIndex),
+                                                                    animationSpec = tween(300, easing = EnergyMotion.EaseEmerge),
+                                                                )
                                                             }
+                                                            curlFade = 1f
                                                             curlProgress = 0f
                                                             curlActive = false
                                                         }
@@ -504,8 +559,58 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         pageIndex = pager.currentPage.coerceIn(0, lastIndex)
                     }
                     LaunchedEffect(pageIndex) {
-                        if (pageIndex in pages.indices && pager.currentPage != pageIndex) {
-                            pager.animateScrollToPage(pageIndex, animationSpec = tween(520, easing = FastOutSlowInEasing))
+                        val target = pageIndex
+                        if (target in pages.indices && pager.currentPage != target) {
+                            try {
+                                pager.animateScrollToPage(target, animationSpec = tween(520, easing = FastOutSlowInEasing))
+                            } finally {
+                                if (pageIndex == target && pager.currentPage != target) {
+                                    pageIndex = pager.currentPage
+                                }
+                            }
+                        }
+                    }
+                    LaunchedEffect(ttsOn, pageIndex, chapterIndex, pages) {
+                        if (ttsOn) {
+                            ttsRange = null
+                            val page = pages.getOrNull(pageIndex.coerceIn(0, lastIndex))
+                            val text = page?.let { pageSpeechText(it, chapter) }.orEmpty()
+                            if (text.isBlank()) {
+                                if (pageIndex < pages.lastIndex) pageIndex++ else ttsOn = false
+                            } else {
+                                tts.speak(text)
+                            }
+                        } else {
+                            tts.stop()
+                            ttsRange = null
+                        }
+                    }
+                    LaunchedEffect(ttsDone) {
+                        if (ttsDone <= 0 || !ttsOn) return@LaunchedEffect
+                        if (curlActive) {
+                            ttsPending = true
+                        } else if (pageIndex < pages.lastIndex) {
+                            pageIndex++
+                        } else if (chapterIndex < book.chapters.lastIndex) {
+                            chapterIndex++
+                            anchor = 0
+                            pageIndex = 0
+                        } else {
+                            ttsOn = false
+                        }
+                    }
+                    LaunchedEffect(curlActive) {
+                        if (!curlActive && ttsPending && ttsOn) {
+                            ttsPending = false
+                            if (pageIndex < pages.lastIndex) {
+                                pageIndex++
+                            } else if (chapterIndex < book.chapters.lastIndex) {
+                                chapterIndex++
+                                anchor = 0
+                                pageIndex = 0
+                            } else {
+                                ttsOn = false
+                            }
                         }
                     }
                 }
@@ -517,6 +622,10 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                     val finished = chapterIndex == book.chapters.lastIndex && pageIndex == pages.lastIndex
                     vm.setProgress(book, chapterIndex, page.offset, finished)
                 }
+            }
+
+            if (ttsOn) {
+                CalmPulse(Modifier.padding(horizontal = 26.dp))
             }
 
             if (pageCount > 0) {
@@ -552,6 +661,8 @@ fun ReaderScreen(book: Book, data: AppData, vm: AppViewModel, onBack: () -> Unit
                         vm.addQuote(book, chapterIndex, anchor, textAt(chapter.blocks, anchor, 280))
                         Toast.makeText(context, s.t("Trecho salvo"), Toast.LENGTH_SHORT).show()
                     },
+                    ttsOn = ttsOn,
+                    onTts = { interactionTick++; ttsOn = !ttsOn },
                     nextEnabled = pageIndex < pageCount - 1 || chapterIndex < book.chapters.lastIndex,
                     prevEnabled = !(chapterIndex == 0 && pageIndex == 0),
                 )
@@ -693,6 +804,7 @@ private fun ReaderPage(
     styleFor: (BlockType) -> TextStyle,
     bodySize: Float,
     gapEm: Float,
+    highlight: IntRange? = null,
 ) {
     Box(Modifier.fillMaxSize()) {
         PageAtmosphere(theme, chapterIndex, pageIndex, Modifier.fillMaxSize())
@@ -703,6 +815,7 @@ private fun ReaderPage(
             bodySize = bodySize,
             gapEm = gapEm,
             modifier = Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 8.dp),
+            highlight = highlight,
         )
         PageWear(theme, chapterIndex, pageIndex, Modifier.fillMaxSize())
     }
@@ -716,26 +829,114 @@ internal fun PageBody(
     bodySize: Float,
     gapEm: Float,
     modifier: Modifier = Modifier,
+    highlight: IntRange? = null,
 ) {
+    val mark = LocalTints.current.rc1.copy(alpha = .20f)
+    var cursor = 0
     Column(modifier) {
         page.slices.forEachIndexed { index, slice ->
             val previous = page.slices.getOrNull(index - 1)
-            if (index > 0 && previous?.block != slice.block) {
+            val gap = if (index > 0 && previous?.block != slice.block) {
                 Spacer(Modifier.height((bodySize * gapEm).dp))
+                2
+            } else {
+                0
             }
             val block = chapter.blocks.getOrNull(slice.block) ?: return@forEachIndexed
-            val raw = block.text
-            val start = slice.start.coerceIn(0, raw.length)
-            val end = slice.end.coerceIn(start, raw.length)
-            val text = if (index == 0) raw.substring(start, end).trimStart(' ', '\n') else raw.substring(start, end)
+            var start = slice.start.coerceIn(0, block.text.length)
+            val end = slice.end.coerceIn(start, block.text.length)
+            if (index == 0) {
+                while (start < end && (block.text[start] == ' ' || block.text[start] == '\n')) start++
+            }
+            val sliceStart = cursor + gap
+            val sliceEnd = sliceStart + (end - start)
+            cursor = sliceEnd
+            if (block.type == BlockType.Image && block.image != null) {
+                val image = block.image
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    BookImage(
+                        path = image,
+                        contentDescription = block.text.ifBlank { null },
+                        widthPx = slice.width,
+                        heightPx = slice.height,
+                    )
+                }
+                return@forEachIndexed
+            }
+            var annotated = block.annotated(start, end)
+            if (highlight != null && highlight.first < sliceEnd && highlight.last + 1 > sliceStart) {
+                val a = (maxOf(highlight.first, sliceStart) - sliceStart).coerceIn(0, annotated.length)
+                val b = (minOf(highlight.last + 1, sliceEnd) - sliceStart).coerceIn(a, annotated.length)
+                if (b > a) {
+                    annotated = androidx.compose.ui.text.buildAnnotatedString {
+                        append(annotated)
+                        addStyle(androidx.compose.ui.text.SpanStyle(background = mark), a, b)
+                    }
+                }
+            }
             Text(
-                text = text,
+                text = annotated,
                 style = styleFor(block.type),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
+
+@Composable
+private fun BookImage(
+    path: String,
+    contentDescription: String?,
+    widthPx: Int,
+    heightPx: Int,
+) {
+    val density = LocalDensity.current
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val targetPx = with(density) { screenWidth.dp.toPx() }.toInt().coerceAtLeast(1)
+    val key = "$path@$targetPx"
+    var bitmap by remember(key) { mutableStateOf(imageCache.get(key)) }
+    LaunchedEffect(key) {
+        if (bitmap == null) {
+            val decoded = withContext(Dispatchers.IO) { decodeSampled(path, targetPx) }
+            if (decoded != null) imageCache.put(key, decoded)
+            bitmap = decoded
+        }
+    }
+    val widthModifier = if (widthPx > 0) {
+        Modifier.width(with(density) { widthPx.toDp() })
+    } else {
+        Modifier.fillMaxWidth()
+    }
+    Box(
+        widthModifier
+            .height(with(density) { heightPx.coerceAtLeast(1).toDp() })
+            .clipToBounds(),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (bitmap != null) {
+            Image(
+                bitmap = bitmap!!,
+                contentDescription = contentDescription,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Fit,
+            )
+        } else if (!contentDescription.isNullOrBlank()) {
+            Text(contentDescription, color = LocalTints.current.ink2, fontSize = 12.sp)
+        }
+    }
+}
+
+private val imageCache = android.util.LruCache<String, androidx.compose.ui.graphics.ImageBitmap>(8)
+
+private fun decodeSampled(path: String, targetWidthPx: Int): androidx.compose.ui.graphics.ImageBitmap? =
+    runCatching {
+        val bounds = android.graphics.BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        android.graphics.BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (bounds.outWidth > 0 && bounds.outWidth / (sample * 2) >= targetWidthPx) sample *= 2
+        val options = android.graphics.BitmapFactory.Options().apply { inSampleSize = sample }
+        android.graphics.BitmapFactory.decodeFile(path, options)?.asImageBitmap()
+    }.getOrNull()
 
 @Composable
 internal fun ReaderTopBar(
@@ -817,6 +1018,8 @@ internal fun ReaderBottomBar(
     onNext: () -> Unit,
     onAppearance: () -> Unit,
     onQuote: () -> Unit,
+    ttsOn: Boolean = false,
+    onTts: () -> Unit = {},
     nextEnabled: Boolean,
     prevEnabled: Boolean,
 ) {
@@ -826,13 +1029,20 @@ internal fun ReaderBottomBar(
             .graphicsLayer { this.alpha = alpha }
             .navigationBarsPadding()
             .height(84.dp)
-            .padding(horizontal = 20.dp),
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+            .padding(horizontal = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ReaderBubble(Icons.Rounded.ChevronLeft, LocalStrings.current.t("Página anterior"), ink, enabled = prevEnabled, onClick = onPrev)
         ReaderBubble(Icons.Rounded.TextFields, LocalStrings.current.t("Ajustar aparência do texto"), ink, onClick = onAppearance)
         ReaderBubble(Icons.Rounded.ChevronRight, LocalStrings.current.t("Próxima página"), ink, enabled = nextEnabled, onClick = onNext)
+        ReaderBubble(
+            if (ttsOn) Icons.Rounded.StopCircle else Icons.Rounded.Headphones,
+            LocalStrings.current.t(if (ttsOn) "Parar leitura" else "Ouvir página"),
+            ink,
+            active = ttsOn,
+            onClick = onTts,
+        )
         ReaderBubble(Icons.Rounded.FormatQuote, LocalStrings.current.t("Guardar trecho da página"), ink, onClick = onQuote)
     }
 }
@@ -843,18 +1053,20 @@ private fun ReaderBubble(
     label: String,
     ink: Color,
     enabled: Boolean = true,
+    active: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val t = LocalTints.current
     Box(
         Modifier
-            .size(58.dp)
+            .size(48.dp)
             .clip(CircleShape)
-            .background(ink.copy(alpha = .06f))
-            .border(1.dp, ink.copy(alpha = .12f), CircleShape)
+            .background(if (active) t.rc1 else ink.copy(alpha = .06f))
+            .border(1.dp, if (active) t.rc1 else ink.copy(alpha = .12f), CircleShape)
             .pressable(enabled = enabled, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, label, tint = ink, modifier = Modifier.size(23.dp))
+        Icon(icon, label, tint = if (active) t.onPop else ink, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -1224,6 +1436,20 @@ private fun TocChip(text: String, selected: Boolean, onClick: () -> Unit) {
     ) {
         if (selected) Icon(Icons.Rounded.Check, null, tint = t.onPop, modifier = Modifier.size(13.dp))
         Text(text, color = if (selected) t.onPop else t.ink2, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private fun pageSpeechText(page: Page, chapter: Chapter): String = buildString {
+    page.slices.forEachIndexed { index, slice ->
+        val previous = page.slices.getOrNull(index - 1)
+        if (index > 0 && previous?.block != slice.block) append("\n\n")
+        val block = chapter.blocks.getOrNull(slice.block) ?: return@forEachIndexed
+        var start = slice.start.coerceIn(0, block.text.length)
+        val end = slice.end.coerceIn(start, block.text.length)
+        if (index == 0) {
+            while (start < end && (block.text[start] == ' ' || block.text[start] == '\n')) start++
+        }
+        append(block.text, start, end)
     }
 }
 

@@ -145,6 +145,7 @@ private fun ReaderPageFrame(theme: String, page: Int = 0, curl: Float? = null) {
                         PageCurl(
                             progress = { curl },
                             modifier = Modifier.fillMaxSize(),
+                            current = { PageContent(theme, samplePage, 0, styleFor) },
                             next = { PageContent(theme, samplePageNext, 1, styleFor, topSpace = 220) },
                         )
                     }
